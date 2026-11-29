@@ -1,0 +1,67 @@
+site_name: celesta
+site_description: Composable trace diagnostics, calibrated evaluations, policy guardrails, and statistical ship gates for production AI systems.
+site_author: Sandesh de Silva
+site_url: https://svdesilva.github.io/celesta/
+repo_url: https://github.com/svdesilva/celesta
+repo_name: svdesilva/celesta
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: deep purple
+      accent: amber
+      toggle:
+        icon: material/brightness-7
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: deep purple
+      accent: amber
+      toggle:
+        icon: material/brightness-4
+        name: Switch to dark mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.highlight
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: google
+            show_source: true
+            show_root_heading: true
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+
+nav:
+  - Overview: index.md
+  - Architecture & Math: concepts.md
+  - Primitives:
+      - Traces: api/traces.md
+      - Rubrics: api/rubrics.md
+      - Policies: api/policies.md
+      - Calibration: api/calibration.md
+      - Ship Gates: api/gates.md
+      - Adapters: api/adapters.md
+  - Benchmarks: benchmarks.md
+  - Examples: examples.md

@@ -1,0 +1,3 @@
+# `celesta.rubrics`
+
+::: celesta.rubrics

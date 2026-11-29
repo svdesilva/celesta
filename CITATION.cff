@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+title: "celesta: Composable Reliability, Calibration, and Ship Gates for Production AI Systems"
+message: "If you use celesta in your research, evaluations, or production workflows, please cite it as below."
+type: software
+authors:
+  - given-names: Sandesh
+    family-names: de Silva
+repository-code: "https://github.com/svdesilva/celesta"
+url: "https://svdesilva.github.io/celesta/"
+license: MIT
+version: 0.1.0
+date-released: "2026-11-28"
+keywords:
+  - ai-agents
+  - evaluation
+  - calibration
+  - statistical-testing
+  - observability
+  - guardrails

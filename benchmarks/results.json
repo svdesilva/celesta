@@ -1,0 +1,15 @@
+{
+  "sprt": {
+    "Regression (p=0.62) avg_n": 14.4,
+    "Baseline (p=0.75) avg_n": 36.5,
+    "Strong Lift (p=0.91) avg_n": 36.2,
+    "Regression (p=0.62) acc": 1.0,
+    "Baseline (p=0.75) acc": 0.972,
+    "Strong Lift (p=0.91) acc": 0.968
+  },
+  "calibration_and_pareto": {
+    "calibrated_ece": 0.024833,
+    "overconfident_ece": 0.232532,
+    "pareto_optimal_count": 3.0
+  }
+}

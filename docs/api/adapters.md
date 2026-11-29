@@ -1,0 +1,3 @@
+# `celesta.adapters`
+
+::: celesta.adapters
