@@ -5,7 +5,7 @@
 **Composable trace diagnostics, calibrated evaluations, policy guardrails, and statistical ship gates for production AI systems.**
 
 [![CI](https://github.com/svdesilva/celesta/actions/workflows/ci.yml/badge.svg)](https://github.com/svdesilva/celesta/actions/workflows/ci.yml)
-[![Docs](https://github.com/svdesilva/celesta/actions/workflows/docs.yml/badge.svg)](https://svdesilva.github.io/celesta/)
+[![Docs](https://github.com/svdesilva/celesta/actions/workflows/docs.yml/badge.svg)](https://github.com/svdesilva/celesta/actions/workflows/docs.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-7c3aed.svg)](https://www.python.org/downloads/)
 [![Typed](https://img.shields.io/badge/typing-mypy%20strict-0ea5e9.svg)](https://mypy-lang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981.svg)](LICENSE)
