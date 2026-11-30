@@ -11,7 +11,7 @@ behaviour, `ruff check`, `ruff format --check`, `mypy src`, `pytest` and
 
 ## v0.1.1: Launch hygiene
 
-- [ ] 01 `docs/readme-badges`: add CI, docs, Python-version and license badges to README
+- [x] 01 `docs/readme-badges`: add CI, docs, Python-version and license badges to README
 - [ ] 02 `fix/bootstrap-ci-variance`: end-to-end example uses noisy per-sample scores so the bootstrap CI has real width; add a test that the CI width is > 0 on noisy data
 - [ ] 03 `ci/pypi-trusted-publishing`: release workflow that builds sdist+wheel and publishes to PyPI via trusted publishing on `v*` tags
 - [ ] 04 `docs/api-reference`: replace the one-line API stubs with full mkdocstrings pages per module, with a usage snippet each
