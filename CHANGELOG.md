@@ -5,6 +5,17 @@ All notable changes to `celesta` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- End-to-end example (`examples/end_to_end_ship_gate.py`) now uses a deterministic but noisy
+  mock judge, so per-sample scores vary and the paired bootstrap CI in the Decision Memo has
+  real width instead of collapsing to a single point.
+
+### Added
+- Tests asserting the bootstrap CI has non-zero width on noisy data (paired and unpaired) and
+  in the end-to-end example.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added
