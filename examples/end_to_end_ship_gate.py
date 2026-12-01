@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+import zlib
+from collections.abc import Callable
+
+import numpy as np
+
 from celesta import (
     BudgetPolicy,
     CalibrationPair,
     Criterion,
+    EvalResult,
     EvalSample,
+    GateDecision,
     GateThresholds,
     JudgeCalibrator,
     JudgeVerdict,
@@ -72,8 +79,28 @@ def _sample_trace(trace_id: str, latency_ms: float, cost_usd: float) -> TraceGra
     )
 
 
-def main() -> None:
-    """Run a complete pre-launch AI release gate workflow."""
+def noisy_judge(mean: float, spread: float, *, seed: int = 0) -> Callable[[str, str], JudgeVerdict]:
+    """Build a deterministic mock judge whose score varies per sample.
+
+    Real judges (and real agents) do not return the same score for every task. A constant
+    mock score makes every per-sample delta identical, so the bootstrap CI collapses to a
+    single point. Here each prompt is hashed into its own RNG stream, giving reproducible
+    but noisy scores around ``mean`` with standard deviation ``spread``.
+    """
+
+    def _grade(_system_prompt: str, user_prompt: str) -> JudgeVerdict:
+        rng = np.random.default_rng([seed, zlib.crc32(user_prompt.encode("utf-8"))])
+        score = float(np.clip(rng.normal(mean, spread), 0.0, 1.0))
+        return JudgeVerdict(score=score, confidence=0.9, rationale="Synthetic noisy verdict")
+
+    return _grade
+
+
+def build_decision() -> tuple[GateDecision, list[EvalResult]]:
+    """Run rubric, policy, calibration and promotion-gate steps on synthetic data.
+
+    Returns the gate decision and the candidate's per-sample rubric results.
+    """
     rubric = Rubric(
         name="account-brief-agent",
         version="2.1.0",
@@ -123,16 +150,8 @@ def main() -> None:
     )
     engine = PolicyEngine(policy)
 
-    judge_v1 = LLMJudgeScorer(
-        MockJudgeBackend(
-            fn=lambda _s, _u: JudgeVerdict(score=0.76, confidence=0.88, rationale="Baseline")
-        )
-    )
-    judge_v2 = LLMJudgeScorer(
-        MockJudgeBackend(
-            fn=lambda _s, _u: JudgeVerdict(score=0.92, confidence=0.94, rationale="Crisp v2")
-        )
-    )
+    judge_v1 = LLMJudgeScorer(MockJudgeBackend(fn=noisy_judge(0.76, 0.08, seed=1)))
+    judge_v2 = LLMJudgeScorer(MockJudgeBackend(fn=noisy_judge(0.88, 0.08, seed=2)))
 
     base_samples = [
         EvalSample(
@@ -188,6 +207,12 @@ def main() -> None:
         ],
         candidate_costs_usd=[s.trace.diagnose().total_cost_usd for s in cand_samples if s.trace],
     )
+    return decision, cand_results
+
+
+def main() -> None:
+    """Run a complete pre-launch AI release gate workflow."""
+    decision, cand_results = build_decision()
     print(decision.to_markdown())
 
     sprt = SPRTTest(p0=0.75, p1=0.90).evaluate([r.passed for r in cand_results] * 2)
