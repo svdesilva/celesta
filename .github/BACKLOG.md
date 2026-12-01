@@ -9,15 +9,20 @@ Rules for every item: one concern per PR, under ~400 changed lines, tests for ne
 behaviour, `ruff check`, `ruff format --check`, `mypy src`, `pytest` and
 `mkdocs build --strict` all green, CHANGELOG `Unreleased` entry updated.
 
+Items marked **(deferred)** are skipped by the routine until the marker is removed.
+Item numbers are stable IDs, not order: work follows the order of the list.
+
 ## v0.1.1: Launch hygiene
 
 - [ ] 01 `docs/readme-badges`: add CI, docs, Python-version and license badges to README
 - [ ] 02 `fix/bootstrap-ci-variance`: end-to-end example uses noisy per-sample scores so the bootstrap CI has real width; add a test that the CI width is > 0 on noisy data
 - [ ] 03 `ci/pypi-trusted-publishing`: release workflow that builds sdist+wheel and publishes to PyPI via trusted publishing on `v*` tags
+- [ ] 03a `fix/calibration-demo-realism`: end-to-end example's calibration pairs include realistic judge/human disagreement so kappa and ECE are below perfect; add a test that the example's kappa is < 1.0
 - [ ] 04 `docs/api-reference`: replace the one-line API stubs with full mkdocstrings pages per module, with a usage snippet each
 - [ ] 05 `test/adapters-coverage`: raise `adapters.py` coverage from 73% to ≥ 90% with mocked backends (no network)
 - [ ] 06 `chore/issue-pr-templates`: issue templates (bug, feature), PR template (what / why / how tested / Closes #)
 - [ ] 07 `docs/adr-0001`: ADR 0001 "Separate scoring from deciding" in `docs/adr/`, linked from mkdocs nav
+- [ ] 07a `chore/neutral-example-names`: rename the end-to-end example's agent, spans and outputs to a neutral, generic domain (e.g. a support-ticket summarizer); update docs and tests that reference them
 - [ ] 08 `release/v0.1.1`: bump version, CHANGELOG, tag-ready release notes
 
 ## v0.2.0: Real data
@@ -42,17 +47,19 @@ behaviour, `ruff check`, `ruff format --check`, `mypy src`, `pytest` and
 - [ ] 23 `docs/gate-guide`: guide page for adopting the action in another repo
 - [ ] 24 `release/v0.3.0`
 
-## v0.4.0: celesta Studio
+## v0.4.0: celesta Studio (deferred)
 
-- [ ] 25 `feat/studio-skeleton`: `celesta studio` command launching a minimal local web app (FastAPI + HTMX or Streamlit, optional `studio` extra)
-- [ ] 26 `feat/studio-trace-viewer`: upload JSONL, render critical path, loops and cost
-- [ ] 27 `feat/studio-labeling`: label samples pass/fail to build a calibration set
-- [ ] 28 `feat/studio-calibration-view`: reliability diagram + kappa from labels
-- [ ] 29 `feat/studio-memo-export`: export decision memo as Markdown
-- [ ] 30 `test/studio-e2e`: end-to-end tests for the app
-- [ ] 31 `deploy/studio-demo`: deploy config for a public demo with sample data only
-- [ ] 32 `docs/studio-guide`
-- [ ] 33 `release/v0.4.0`
+On hold until the v0.3.0 GitHub Action has real users; decide go/no-go after v0.3.0.
+
+- [ ] 25 `feat/studio-skeleton` **(deferred)**: `celesta studio` command launching a minimal local web app (FastAPI + HTMX or Streamlit, optional `studio` extra)
+- [ ] 26 `feat/studio-trace-viewer` **(deferred)**: upload JSONL, render critical path, loops and cost
+- [ ] 27 `feat/studio-labeling` **(deferred)**: label samples pass/fail to build a calibration set
+- [ ] 28 `feat/studio-calibration-view` **(deferred)**: reliability diagram + kappa from labels
+- [ ] 29 `feat/studio-memo-export` **(deferred)**: export decision memo as Markdown
+- [ ] 30 `test/studio-e2e` **(deferred)**: end-to-end tests for the app
+- [ ] 31 `deploy/studio-demo` **(deferred)**: deploy config for a public demo with sample data only
+- [ ] 32 `docs/studio-guide` **(deferred)**
+- [ ] 33 `release/v0.4.0` **(deferred)**
 
 ## v0.5.0: Launch
 
