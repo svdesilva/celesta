@@ -1,0 +1,75 @@
+name: Release
+
+# Builds the sdist and wheel on every `v*` tag and publishes them to PyPI with
+# trusted publishing (OIDC). No API token is stored in the repository: PyPI
+# trusts this workflow file + the `pypi` environment instead.
+#
+# One-time setup (see CONTRIBUTING.md, "Releasing"):
+#   1. On PyPI, add a trusted publisher for svdesilva/celesta,
+#      workflow `release.yml`, environment `pypi`.
+#   2. In the GitHub repo settings, create an environment named `pypi`.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build distributions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Check tag matches package version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pyproject_version="$(uv run --no-project --python 3.12 python -c \
+            'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          init_version="$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/celesta/__init__.py)"
+          echo "tag=$tag pyproject=$pyproject_version __init__=$init_version"
+          if [ "$tag" != "$pyproject_version" ] || [ "$tag" != "$init_version" ]; then
+            echo "::error::Tag v$tag does not match pyproject.toml ($pyproject_version) and celesta.__version__ ($init_version)"
+            exit 1
+          fi
+
+      - name: Build sdist and wheel
+        run: uv build
+
+      - name: Smoke-test the wheel
+        run: |
+          uv venv --python 3.12 .smoke
+          uv pip install --python .smoke dist/*.whl
+          .smoke/bin/celesta --version
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/celesta/
+    permissions:
+      id-token: write  # required for trusted publishing; scoped to this job only
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
