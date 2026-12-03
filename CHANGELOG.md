@@ -5,6 +5,15 @@ All notable changes to `celesta` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Full API reference pages for every module in `docs/api/`: an overview, a runnable usage
+  snippet, quick-reference tables (criterion kinds, violation codes, gate checks, judge
+  backends) and the mkdocstrings reference in source order.
+- `tests/test_docs_snippets.py` executes every Python snippet in `docs/api/` so the docs
+  fail CI when they drift from the code.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added
