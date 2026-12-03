@@ -1,0 +1,36 @@
+"""Run the usage snippets in docs/api so the API reference cannot drift from the code."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+API_DOCS = Path(__file__).resolve().parents[1] / "docs" / "api"
+MODULES = ["adapters", "calibration", "gates", "policies", "rubrics", "traces"]
+_PYTHON_BLOCK = re.compile(r"^```python\n(.*?)^```$", re.DOTALL | re.MULTILINE)
+
+
+def _snippets(page: Path) -> list[str]:
+    return _PYTHON_BLOCK.findall(page.read_text(encoding="utf-8"))
+
+
+def test_every_module_has_an_api_page() -> None:
+    assert sorted(p.stem for p in API_DOCS.glob("*.md")) == MODULES
+
+
+@pytest.mark.parametrize("module", MODULES)
+def test_api_page_has_reference_and_usage(module: str) -> None:
+    text = (API_DOCS / f"{module}.md").read_text(encoding="utf-8")
+    assert f"::: celesta.{module}" in text
+    assert "## Usage" in text
+    assert _snippets(API_DOCS / f"{module}.md"), f"{module}.md has no python snippet"
+
+
+@pytest.mark.parametrize("module", MODULES)
+def test_api_page_snippets_run(module: str) -> None:
+    page = API_DOCS / f"{module}.md"
+    for index, code in enumerate(_snippets(page)):
+        namespace: dict[str, object] = {"__name__": f"docs_api_{module}_{index}"}
+        exec(compile(code, f"{page}:snippet{index}", "exec"), namespace)
