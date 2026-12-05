@@ -1,0 +1,36 @@
+name: Feature request
+description: Suggest a new capability or an improvement to an existing one.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: The API, CLI flag or behaviour you would like. Code sketches welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Workarounds you use now, or other designs you ruled out.
+    validations:
+      required: false
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Design principles
+      description: See CONTRIBUTING.md.
+      options:
+        - label: The proposal keeps scoring, policies and gating decoupled.
+          required: false
+        - label: Any ship/no-ship output it adds reports uncertainty, not just a point estimate.
+          required: false
