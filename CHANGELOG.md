@@ -5,6 +5,13 @@ All notable changes to `celesta` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- GitHub issue forms for bug reports and feature requests, an issue-template config
+  linking to the docs, and a pull request template (What / Why / How tested / Closes #),
+  with tests that validate the form schema.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added

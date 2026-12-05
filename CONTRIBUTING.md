@@ -25,6 +25,13 @@ mypy src
 pytest --cov=celesta
 ```
 
+## Issues and Pull Requests
+
+Open issues with the **Bug report** or **Feature request** form so maintainers get a
+reproduction and version details up front. Pull requests are pre-filled with a
+What / Why / How tested template; keep each PR to one concern and link the issue it
+closes with `Closes #<number>`.
+
 ## Design Principles
 
 1. **Orthogonal, composable primitives** — keep `traces`, `rubrics`, `policies`, `calibration`, and `gates` decoupled and interoperable.
