@@ -17,7 +17,7 @@ behaviour, `ruff check`, `ruff format --check`, `mypy src`, `pytest` and
 - [ ] 04 `docs/api-reference`: replace the one-line API stubs with full mkdocstrings pages per module, with a usage snippet each
 - [ ] 05 `test/adapters-coverage`: raise `adapters.py` coverage from 73% to ≥ 90% with mocked backends (no network)
 - [ ] 06 `chore/issue-pr-templates`: issue templates (bug, feature), PR template (what / why / how tested / Closes #)
-- [ ] 07 `docs/adr-0001`: ADR 0001 "Separate scoring from deciding" in `docs/adr/`, linked from mkdocs nav
+- [x] 07 `docs/adr-0001`: ADR 0001 "Separate scoring from deciding" in `docs/adr/`, linked from mkdocs nav
 - [ ] 08 `release/v0.1.1`: bump version, CHANGELOG, tag-ready release notes
 
 ## v0.2.0: Real data
