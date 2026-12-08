@@ -58,6 +58,7 @@ nav:
   - Architecture & Math: concepts.md
   - Primitives:
       - Traces: api/traces.md
+      - Langfuse import: api/langfuse.md
       - Rubrics: api/rubrics.md
       - Policies: api/policies.md
       - Calibration: api/calibration.md
