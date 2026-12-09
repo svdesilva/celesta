@@ -24,3 +24,37 @@ Across 250 Monte Carlo trials per scenario ($p_0 = 0.75$, $p_1 = 0.88$, $\alpha 
 - **Pareto Frontier:** `pareto_frontier` isolates the **3** non-dominated configs (`tiny-fast`, `mini-balanced`, `frontier-tuned`) while pruning dominated models (`legacy-heavy`, `unprompted-xl`) that cost more and perform worse.
 
 ![Calibration and Pareto Frontier](assets/pareto_calibration.png)
+
+## 3. Public Noisy Judge-vs-Human Dataset (`noisy_judge_v1`)
+
+[`benchmarks/data/noisy_judge_v1.jsonl`](https://github.com/svdesilva/celesta/blob/main/benchmarks/data/noisy_judge_v1.jsonl)
+is a small (240 rows, 4 slices), fully synthetic, CC0-licensed benchmark for judge
+calibration. Each row carries three simulated annotator labels that disagree on about a
+quarter of rows, their majority vote as `human_score`, and a deliberately imperfect judge
+score and confidence (noisy, lenient on `tool_use`, harsh on `summarization`,
+overconfident). The fields map directly onto `CalibrationPair`:
+
+```python
+import json
+
+from celesta.calibration import CalibrationPair, JudgeCalibrator
+
+with open("benchmarks/data/noisy_judge_v1.jsonl", encoding="utf-8") as fh:
+    rows = [json.loads(line) for line in fh]
+
+pairs = [
+    CalibrationPair(
+        sample_id=r["sample_id"],
+        human_score=r["human_score"],
+        judge_score=r["judge_score"],
+        judge_confidence=r["judge_confidence"],
+        slice_name=r["slice_name"],
+    )
+    for r in rows
+]
+report = JudgeCalibrator(pass_threshold=0.5).evaluate(pairs)
+```
+
+How it was generated, its composition and its limitations are documented in the
+[datasheet](https://github.com/svdesilva/celesta/blob/main/benchmarks/data/DATASHEET.md).
+Regenerate it byte for byte with `python benchmarks/build_noisy_dataset.py`.
