@@ -50,6 +50,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exports, Collector file-exporter JSON Lines, or Python SDK span JSON) into `TraceGraph`, one
   graph per trace. Maps `gen_ai.operation.name` to span kind, `gen_ai.usage.*` to token counts,
   and error status / `error.type` to span status; cost is read only from an opt-in attribute.
+### Added
+- `celesta.langfuse.load_langfuse`: load Langfuse trace exports (trace JSON with nested
+  observations, `/api/public/traces` or `/api/public/observations` pages, flat observations, or
+  JSON Lines) into `TraceGraph`, one graph per trace. Maps observation `type` to span kind,
+  `usageDetails`/`usage` to tokens, `costDetails`/`calculatedTotalCost` to cost, and
+  `level="ERROR"` to span status.
 
 ## [0.1.0] - 2026-11-28
 
