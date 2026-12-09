@@ -29,7 +29,11 @@ jobs:
         with:
           path: site
 
+  # Deploys only once GitHub Pages is on (Settings > Pages > Source: GitHub Actions)
+  # and the repository variable DOCS_DEPLOY is set to true. Until then the build
+  # job still checks the docs on every push.
   deploy:
+    if: vars.DOCS_DEPLOY == 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
