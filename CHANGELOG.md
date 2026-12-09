@@ -5,6 +5,15 @@ All notable changes to `celesta` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- README Docs badge now links to the Docs workflow runs, matching the CI badge.
+
+### Added
+- `tests/test_readme_badges.py` checks the README CI, Docs, Python and licence badges
+  against `.github/workflows/` and `pyproject.toml`, so they can't silently drift.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added
