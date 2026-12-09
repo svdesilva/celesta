@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `examples/calibration_noisy_judge.py`: judge calibration demo on the public `noisy_judge_v1`
+  set. Reports raw agreement, Cohen's kappa, ECE and false-pass/false-fail rates with row-level
+  bootstrap 95% CIs, annotator-vs-annotator kappa for context, per-slice metrics and the
+  reliability diagram (Markdown table, plus an optional PNG via `--plot`). The judge comes out
+  not trustworthy (false-pass 21.2%), and the docs say so.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added
