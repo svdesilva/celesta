@@ -22,6 +22,7 @@ Item numbers are stable IDs, not order: work follows the order of the list.
 - [ ] 03a `fix/calibration-demo-realism`: end-to-end example's calibration pairs include realistic judge/human disagreement so kappa and ECE are below perfect; add a test that the example's kappa is < 1.0
 - [x] 03 `ci/pypi-trusted-publishing`: release workflow that builds sdist+wheel and publishes to PyPI via trusted publishing on `v*` tags
 - [ ] 04 `docs/api-reference`: replace the one-line API stubs with full mkdocstrings pages per module, with a usage snippet each
+- [x] 04 `docs/api-reference`: replace the one-line API stubs with full mkdocstrings pages per module, with a usage snippet each
 - [ ] 05 `test/adapters-coverage`: raise `adapters.py` coverage from 73% to ≥ 90% with mocked backends (no network)
 - [ ] 06 `chore/issue-pr-templates`: issue templates (bug, feature), PR template (what / why / how tested / Closes #)
 - [ ] 07 `docs/adr-0001`: ADR 0001 "Separate scoring from deciding" in `docs/adr/`, linked from mkdocs nav

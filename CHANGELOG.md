@@ -28,6 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tests/test_release_workflow.py` guarding the workflow's trigger, permissions and
   publish step, and that `celesta.__version__` matches `pyproject.toml`.
 - "Releasing" section in `CONTRIBUTING.md`.
+### Added
+- Full API reference pages for every module in `docs/api/`: an overview, a runnable usage
+  snippet, quick-reference tables (criterion kinds, violation codes, gate checks, judge
+  backends) and the mkdocstrings reference in source order.
+- `tests/test_docs_snippets.py` executes every Python snippet in `docs/api/` so the docs
+  fail CI when they drift from the code.
 
 ## [0.1.0] - 2026-11-28
 
