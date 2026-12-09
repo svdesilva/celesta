@@ -61,3 +61,13 @@ def test_end_to_end_example_reports_nonzero_ci_width() -> None:
     boot = decision.bootstrap
     assert boot.ci_high - boot.ci_low > 0.0
     assert boot.ci_low <= boot.mean_delta <= boot.ci_high
+
+
+def test_end_to_end_example_calibration_is_realistic() -> None:
+    """The demo's judge disagrees with humans at least once, so kappa is below perfect."""
+    example = _load_example()
+    decision, _ = example.build_decision()
+    check = next(c for c in decision.checks if c.name == "judge_calibration")
+    kappa = float(check.detail.split("kappa=")[1].split(",")[0])
+    assert 0.6 <= kappa < 1.0
+    assert check.passed
