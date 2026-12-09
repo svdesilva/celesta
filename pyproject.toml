@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "celesta"
-version = "0.1.0"
+version = "0.2.0"
 description = "Composable trace diagnostics, calibrated evaluations, policy guardrails, and statistical ship gates for production AI systems."
 readme = "README.md"
 license = { text = "MIT" }

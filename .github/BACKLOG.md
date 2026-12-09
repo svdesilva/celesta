@@ -15,35 +15,26 @@ Item numbers are stable IDs, not order: work follows the order of the list.
 ## v0.1.1: Launch hygiene
 
 - [x] 01 `docs/readme-badges`: add CI, docs, Python-version and license badges to README
-- [ ] 02 `fix/bootstrap-ci-variance`: end-to-end example uses noisy per-sample scores so the bootstrap CI has real width; add a test that the CI width is > 0 on noisy data
-- [ ] 01 `docs/readme-badges`: add CI, docs, Python-version and license badges to README
 - [x] 02 `fix/bootstrap-ci-variance`: end-to-end example uses noisy per-sample scores so the bootstrap CI has real width; add a test that the CI width is > 0 on noisy data
-- [ ] 03 `ci/pypi-trusted-publishing`: release workflow that builds sdist+wheel and publishes to PyPI via trusted publishing on `v*` tags
-- [ ] 03a `fix/calibration-demo-realism`: end-to-end example's calibration pairs include realistic judge/human disagreement so kappa and ECE are below perfect; add a test that the example's kappa is < 1.0
 - [x] 03 `ci/pypi-trusted-publishing`: release workflow that builds sdist+wheel and publishes to PyPI via trusted publishing on `v*` tags
-- [ ] 04 `docs/api-reference`: replace the one-line API stubs with full mkdocstrings pages per module, with a usage snippet each
+- [x] 03a `fix/calibration-demo-realism`: end-to-end example's calibration pairs include realistic judge/human disagreement so kappa and ECE are below perfect; add a test that the example's kappa is < 1.0
 - [x] 04 `docs/api-reference`: replace the one-line API stubs with full mkdocstrings pages per module, with a usage snippet each
-- [ ] 05 `test/adapters-coverage`: raise `adapters.py` coverage from 73% to ≥ 90% with mocked backends (no network)
 - [x] 05 `test/adapters-coverage`: raise `adapters.py` coverage from 73% to ≥ 90% with mocked backends (no network)
-- [ ] 06 `chore/issue-pr-templates`: issue templates (bug, feature), PR template (what / why / how tested / Closes #)
 - [x] 06 `chore/issue-pr-templates`: issue templates (bug, feature), PR template (what / why / how tested / Closes #)
-- [ ] 07 `docs/adr-0001`: ADR 0001 "Separate scoring from deciding" in `docs/adr/`, linked from mkdocs nav
-- [ ] 07a `chore/neutral-example-names`: rename the end-to-end example's agent, spans and outputs to a neutral, generic domain (e.g. a support-ticket summarizer); update docs and tests that reference them
 - [x] 07 `docs/adr-0001`: ADR 0001 "Separate scoring from deciding" in `docs/adr/`, linked from mkdocs nav
-- [ ] 08 `release/v0.1.1`: bump version, CHANGELOG, tag-ready release notes
+- [x] 07a `chore/neutral-example-names`: rename the end-to-end example's agent, spans and outputs to a neutral, generic domain (e.g. a support-ticket summarizer); update docs and tests that reference them
+- [x] 08 `release/v0.1.1`: shipped together with 09–11 as v0.2.0 (see `docs/releases/v0.2.0.md`)
 
-## v0.2.0: Real data
+## v0.2.0: Real data (released; 12–14 roll into v0.2.1)
 
 - [x] 09 `feat/otel-genai-import`: load OpenTelemetry GenAI semantic-convention spans (JSON export) into `TraceGraph`
-- [ ] 10 `feat/langfuse-import`: load a Langfuse trace export into `TraceGraph`
-- [ ] 09 `feat/otel-genai-import`: load OpenTelemetry GenAI semantic-convention spans (JSON export) into `TraceGraph`
 - [x] 10 `feat/langfuse-import`: load a Langfuse trace export into `TraceGraph`
-- [ ] 11 `bench/public-dataset`: small, licensed public benchmark set (synthetic but noisy) with human labels in `benchmarks/data/`, with a datasheet
 - [x] 11 `bench/public-dataset`: small, licensed public benchmark set (synthetic but noisy) with human labels in `benchmarks/data/`, with a datasheet
 - [ ] 12 `feat/calibration-real-demo`: calibration example on the noisy set; report kappa, ECE and the reliability diagram honestly
 - [ ] 13 `ci/benchmarks-regenerate`: CI job that reruns `run_benchmarks.py` and fails if `results.json` drifts unexpectedly
 - [ ] 14 `docs/concepts-statistics`: concepts page explaining bootstrap, SPRT and ECE with formulas
-- [ ] 15 `release/v0.2.0`
+- [x] 15 `release/v0.2.0`: shipped
+- [ ] 15a `release/v0.2.1`: bump version, CHANGELOG, release notes once 12–14 are merged
 
 ## v0.3.0: celesta Gate
 

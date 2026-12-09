@@ -18,13 +18,13 @@ flowchart LR
 ## Installation
 
 ```bash
-pip install celesta
+pip install "celesta @ git+https://github.com/svdesilva/celesta@v0.2.0"
 ```
 
 With optional LLM judge backends or plotting extras:
 
 ```bash
-pip install "celesta[openai,anthropic,gemini,plots]"
+pip install "celesta[openai,anthropic,gemini,plots] @ git+https://github.com/svdesilva/celesta@v0.2.0"
 ```
 
 ## Why celesta?

@@ -35,7 +35,7 @@ body:
     attributes:
       label: celesta version
       description: Output of `python -c "import celesta; print(celesta.__version__)"`.
-      placeholder: "0.1.0"
+      placeholder: "0.2.0"
     validations:
       required: true
   - type: input
