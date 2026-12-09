@@ -43,6 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub issue forms for bug reports and feature requests, an issue-template config
   linking to the docs, and a pull request template (What / Why / How tested / Closes #),
   with tests that validate the form schema.
+### Added
+- ADR 0001 "Separate scoring from deciding" in `docs/adr/`, with an ADR index, linked from the docs navigation under *Design Decisions*.
 
 ## [0.1.0] - 2026-11-28
 
