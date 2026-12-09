@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Tests asserting the bootstrap CI has non-zero width on noisy data (paired and unpaired) and
   in the end-to-end example.
+### Added
+- Release workflow (`.github/workflows/release.yml`) that builds the sdist and wheel on
+  `v*` tags, checks the tag matches the package version, smoke-tests the wheel and
+  publishes to PyPI via trusted publishing (no stored API token).
+- `tests/test_release_workflow.py` guarding the workflow's trigger, permissions and
+  publish step, and that `celesta.__version__` matches `pyproject.toml`.
+- "Releasing" section in `CONTRIBUTING.md`.
 
 ## [0.1.0] - 2026-11-28
 

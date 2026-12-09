@@ -25,6 +25,30 @@ mypy src
 pytest --cov=celesta
 ```
 
+## Releasing
+
+Releases are published to PyPI by `.github/workflows/release.yml` using
+[trusted publishing](https://docs.pypi.org/trusted-publishers/), so no PyPI API token is
+stored in the repository.
+
+1. Bump the version in both `pyproject.toml` and `src/celesta/__init__.py`, and move the
+   `Unreleased` CHANGELOG entries under the new version.
+2. Merge that change to `main`, then tag it and push the tag:
+
+   ```bash
+   git tag v0.1.1
+   git push origin v0.1.1
+   ```
+
+3. The workflow checks that the tag matches both version strings, builds the sdist and
+   wheel with `uv build`, smoke-tests the wheel, and publishes from the `pypi`
+   environment.
+
+One-time setup, done by a maintainer before the first release: on PyPI, add a trusted
+publisher for `svdesilva/celesta` with workflow `release.yml` and environment `pypi`
+(a "pending publisher" works before the project exists on PyPI), and create a GitHub
+environment named `pypi` in the repository settings.
+
 ## Design Principles
 
 1. **Orthogonal, composable primitives** — keep `traces`, `rubrics`, `policies`, `calibration`, and `gates` decoupled and interoperable.
