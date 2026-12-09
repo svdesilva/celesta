@@ -1,0 +1,13 @@
+SPDX-License-Identifier: CC0-1.0
+
+The dataset files in this directory (benchmarks/data/) are dedicated to the public
+domain under the Creative Commons CC0 1.0 Universal Public Domain Dedication.
+
+To the extent possible under law, Sandesh de Silva has waived all copyright and
+related or neighboring rights to these files. You can copy, modify, distribute and
+use them, even for commercial purposes, without asking permission.
+
+Full legal code: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+The code that generates the data (benchmarks/build_noisy_dataset.py) is part of
+celesta and is licensed under the MIT License in the repository root.

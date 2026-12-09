@@ -1,0 +1,47 @@
+{
+  "dataset": "noisy_judge_v1.jsonl",
+  "seed": 20261209,
+  "overall": {
+    "rows": 240,
+    "human_pass_rate": 0.7833,
+    "judge_pass_rate": 0.7542,
+    "annotators_unanimous_rate": 0.7458
+  },
+  "slices": {
+    "retrieval_qa": {
+      "rows": 60,
+      "human_pass_rate": 0.8,
+      "judge_pass_rate": 0.7833,
+      "annotators_unanimous_rate": 0.6667
+    },
+    "tool_use": {
+      "rows": 60,
+      "human_pass_rate": 0.6333,
+      "judge_pass_rate": 0.7,
+      "annotators_unanimous_rate": 0.8
+    },
+    "summarization": {
+      "rows": 60,
+      "human_pass_rate": 0.8667,
+      "judge_pass_rate": 0.7333,
+      "annotators_unanimous_rate": 0.7333
+    },
+    "refusal": {
+      "rows": 60,
+      "human_pass_rate": 0.8333,
+      "judge_pass_rate": 0.8,
+      "annotators_unanimous_rate": 0.7833
+    }
+  },
+  "annotator_pass_rates": {
+    "a": 0.7208,
+    "b": 0.725,
+    "c": 0.8
+  },
+  "annotator_pairwise_agreement": {
+    "a-b": 0.8125,
+    "a-c": 0.8625,
+    "b-c": 0.8167
+  },
+  "sha256": "a6f335aa9175262fe2039f7d6e182b8d3e282e444c9c3ce8a0cbd8e74bf5c47a"
+}
