@@ -30,7 +30,7 @@ Item numbers are stable IDs, not order: work follows the order of the list.
 - [x] 09 `feat/otel-genai-import`: load OpenTelemetry GenAI semantic-convention spans (JSON export) into `TraceGraph`
 - [x] 10 `feat/langfuse-import`: load a Langfuse trace export into `TraceGraph`
 - [x] 11 `bench/public-dataset`: small, licensed public benchmark set (synthetic but noisy) with human labels in `benchmarks/data/`, with a datasheet
-- [ ] 12 `feat/calibration-real-demo`: calibration example on the noisy set; report kappa, ECE and the reliability diagram honestly
+- [x] 12 `feat/calibration-real-demo`: calibration example on the noisy set; report kappa, ECE and the reliability diagram honestly
 - [ ] 13 `ci/benchmarks-regenerate`: CI job that reruns `run_benchmarks.py` and fails if `results.json` drifts unexpectedly
 - [ ] 14 `docs/concepts-statistics`: concepts page explaining bootstrap, SPRT and ECE with formulas
 - [x] 15 `release/v0.2.0`: shipped
