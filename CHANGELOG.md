@@ -34,6 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   backends) and the mkdocstrings reference in source order.
 - `tests/test_docs_snippets.py` executes every Python snippet in `docs/api/` so the docs
   fail CI when they drift from the code.
+### Added
+- Offline tests for the OpenAI, Anthropic and Gemini judge backends using fake SDK modules
+  (no network, no provider SDKs required), covering request shape, API-key env fallback,
+  empty-response handling and the missing-extra `ImportError`. `celesta.adapters` coverage
+  rises from 73% to 100%.
 
 ## [0.1.0] - 2026-11-28
 
