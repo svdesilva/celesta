@@ -31,6 +31,7 @@ from celesta.gates import (
     bootstrap_compare,
     pareto_frontier,
 )
+from celesta.otel import load_otel_genai
 from celesta.policies import (
     BudgetPolicy,
     PolicyEngine,
@@ -97,6 +98,7 @@ __all__ = [
     "__version__",
     "bootstrap_compare",
     "cluster_traces",
+    "load_otel_genai",
     "pareto_frontier",
     "parse_judge_json",
 ]

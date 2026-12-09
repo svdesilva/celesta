@@ -45,6 +45,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with tests that validate the form schema.
 ### Added
 - ADR 0001 "Separate scoring from deciding" in `docs/adr/`, with an ADR index, linked from the docs navigation under *Design Decisions*.
+### Added
+- `celesta.otel.load_otel_genai`: load OpenTelemetry GenAI semantic-convention spans (OTLP/JSON
+  exports, Collector file-exporter JSON Lines, or Python SDK span JSON) into `TraceGraph`, one
+  graph per trace. Maps `gen_ai.operation.name` to span kind, `gen_ai.usage.*` to token counts,
+  and error status / `error.type` to span status; cost is read only from an opt-in attribute.
 
 ## [0.1.0] - 2026-11-28
 

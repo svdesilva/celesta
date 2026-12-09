@@ -34,7 +34,7 @@ Item numbers are stable IDs, not order: work follows the order of the list.
 
 ## v0.2.0: Real data
 
-- [ ] 09 `feat/otel-genai-import`: load OpenTelemetry GenAI semantic-convention spans (JSON export) into `TraceGraph`
+- [x] 09 `feat/otel-genai-import`: load OpenTelemetry GenAI semantic-convention spans (JSON export) into `TraceGraph`
 - [ ] 10 `feat/langfuse-import`: load a Langfuse trace export into `TraceGraph`
 - [ ] 11 `bench/public-dataset`: small, licensed public benchmark set (synthetic but noisy) with human labels in `benchmarks/data/`, with a datasheet
 - [ ] 12 `feat/calibration-real-demo`: calibration example on the noisy set; report kappa, ECE and the reliability diagram honestly
