@@ -26,6 +26,7 @@ Item numbers are stable IDs, not order: work follows the order of the list.
 - [ ] 05 `test/adapters-coverage`: raise `adapters.py` coverage from 73% to ≥ 90% with mocked backends (no network)
 - [x] 05 `test/adapters-coverage`: raise `adapters.py` coverage from 73% to ≥ 90% with mocked backends (no network)
 - [ ] 06 `chore/issue-pr-templates`: issue templates (bug, feature), PR template (what / why / how tested / Closes #)
+- [x] 06 `chore/issue-pr-templates`: issue templates (bug, feature), PR template (what / why / how tested / Closes #)
 - [ ] 07 `docs/adr-0001`: ADR 0001 "Separate scoring from deciding" in `docs/adr/`, linked from mkdocs nav
 - [ ] 07a `chore/neutral-example-names`: rename the end-to-end example's agent, spans and outputs to a neutral, generic domain (e.g. a support-ticket summarizer); update docs and tests that reference them
 - [ ] 08 `release/v0.1.1`: bump version, CHANGELOG, tag-ready release notes
