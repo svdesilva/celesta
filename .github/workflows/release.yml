@@ -8,6 +8,7 @@ name: Release
 #   1. On PyPI, add a trusted publisher for svdesilva/celesta,
 #      workflow `release.yml`, environment `pypi`.
 #   2. In the GitHub repo settings, create an environment named `pypi`.
+#   3. Set the repository variable PYPI_PUBLISH to `true`.
 
 on:
   push:
@@ -59,6 +60,10 @@ jobs:
   publish:
     name: Publish to PyPI
     needs: build
+    # Runs once the maintainer has set the repository variable PYPI_PUBLISH=true
+    # (after adding the trusted publisher on PyPI); until then a tag builds and
+    # smoke-tests the release without attempting an upload that would fail.
+    if: vars.PYPI_PUBLISH == 'true'
     runs-on: ubuntu-latest
     environment:
       name: pypi
