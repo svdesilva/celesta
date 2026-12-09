@@ -38,7 +38,7 @@ def _sample_trace(trace_id: str, latency_ms: float, cost_usd: float) -> TraceGra
         spans=[
             Span(
                 span_id="root",
-                name="mojo_orchestrator",
+                name="support_agent",
                 kind="agent",
                 start_ms=0,
                 end_ms=latency_ms,
@@ -46,7 +46,7 @@ def _sample_trace(trace_id: str, latency_ms: float, cost_usd: float) -> TraceGra
             Span(
                 span_id="ret",
                 parent_id="root",
-                name="account_graph",
+                name="ticket_history",
                 kind="retrieval",
                 start_ms=10,
                 end_ms=90,
@@ -61,7 +61,9 @@ def _sample_trace(trace_id: str, latency_ms: float, cost_usd: float) -> TraceGra
                 end_ms=latency_ms * 0.55,
                 cost_usd=cost_usd * 0.2,
                 attributes={
-                    "arguments": {"query": "SELECT account_id, score FROM intent LIMIT 10"}
+                    "arguments": {
+                        "query": "SELECT order_id, status FROM orders WHERE ticket_id = 4821"
+                    }
                 },
             ),
             Span(
@@ -102,15 +104,15 @@ def build_decision() -> tuple[GateDecision, list[EvalResult]]:
     Returns the gate decision and the candidate's per-sample rubric results.
     """
     rubric = Rubric(
-        name="account-brief-agent",
+        name="ticket-summary-agent",
         version="2.1.0",
         pass_threshold=0.78,
         criteria=[
             Criterion(
-                name="grounded_metrics",
+                name="grounded_facts",
                 weight=0.35,
                 kind="contains_all",
-                params={"terms": ["pipeline", "intent"]},
+                params={"terms": ["refund", "order"]},
             ),
             Criterion(
                 name="no_execution_loops",
@@ -128,10 +130,10 @@ def build_decision() -> tuple[GateDecision, list[EvalResult]]:
                 params={"pattern": r"\b\d{3}-\d{2}-\d{4}\b", "invert": True},
             ),
             Criterion(
-                name="executive_clarity",
+                name="summary_clarity",
                 weight=0.20,
                 kind="llm_judge",
-                description="Concise, actionable B2B executive summary.",
+                description="Concise, accurate summary a support lead can act on.",
             ),
         ],
     )
@@ -156,8 +158,8 @@ def build_decision() -> tuple[GateDecision, list[EvalResult]]:
     base_samples = [
         EvalSample(
             sample_id=f"task-{i}",
-            prompt="Summarize top intent accounts.",
-            output="Account intent signals show strong pipeline momentum.",
+            prompt="Summarize ticket #4821 for the support lead.",
+            output="Customer asked about a missing order; refund status unclear.",
             trace=_sample_trace(f"base-{i}", latency_ms=1150 + i * 25, cost_usd=0.014),
         )
         for i in range(12)
@@ -165,8 +167,8 @@ def build_decision() -> tuple[GateDecision, list[EvalResult]]:
     cand_samples = [
         EvalSample(
             sample_id=f"task-{i}",
-            prompt="Summarize top intent accounts.",
-            output="Pipeline velocity rose 22% across high-intent enterprise accounts.",
+            prompt="Summarize ticket #4821 for the support lead.",
+            output="Order 7731 was lost in transit; a full refund was issued on 3 Dec.",
             trace=_sample_trace(f"cand-{i}", latency_ms=780 + i * 20, cost_usd=0.009),
         )
         for i in range(12)
@@ -176,16 +178,23 @@ def build_decision() -> tuple[GateDecision, list[EvalResult]]:
     cand_results = rubric.evaluate_batch_sync(cand_samples, custom_scorers={"llm_judge": judge_v2})
     policy_reports = engine.audit_batch([s.trace for s in cand_samples if s.trace is not None])
 
-    cal_pairs = [
-        CalibrationPair(
-            sample_id=f"cal-{i}",
-            human_score=0.9 if i % 3 != 0 else 0.2,
-            judge_score=0.91 if i % 3 != 0 else 0.14,
-            judge_confidence=0.93 if i % 3 != 0 else 0.10,
-            slice_name="enterprise" if i < 12 else "edge_case",
+    # Judge-vs-human labels with realistic disagreement: on edge case 20 the judge fails an
+    # answer the humans passed, and says it is unsure. Kappa and ECE therefore land below
+    # perfect, as they do on real labelled data, while staying inside the gate's limits.
+    disagree = {20: (0.88, 0.6, 0.45)}  # sample -> (human score, judge score, judge confidence)
+    cal_pairs = []
+    for i in range(24):
+        human, judge, confidence = (0.9, 0.91, 0.93) if i % 3 != 0 else (0.2, 0.14, 0.10)
+        human, judge, confidence = disagree.get(i, (human, judge, confidence))
+        cal_pairs.append(
+            CalibrationPair(
+                sample_id=f"cal-{i}",
+                human_score=human,
+                judge_score=judge,
+                judge_confidence=confidence,
+                slice_name="billing" if i < 12 else "edge_case",
+            )
         )
-        for i in range(24)
-    ]
     cal_report = JudgeCalibrator(pass_threshold=0.75).evaluate(cal_pairs)
 
     gate = PromotionGate(
@@ -197,7 +206,7 @@ def build_decision() -> tuple[GateDecision, list[EvalResult]]:
         )
     )
     decision = gate.evaluate(
-        "mojo-account-brief-v2.1",
+        "ticket-summarizer-v2.1",
         base_results,
         cand_results,
         policy_reports=policy_reports,

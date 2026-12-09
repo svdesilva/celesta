@@ -133,7 +133,7 @@ def test_promotion_gate_ship_and_rollback_memos() -> None:
     base = _make_eval_results([0.76, 0.78, 0.74, 0.80, 0.75, 0.77])
     better = _make_eval_results([0.88, 0.90, 0.86, 0.91, 0.87, 0.89])
     ship = gate.evaluate(
-        "mojo-agent-v2",
+        "support-agent-v2",
         base,
         better,
         candidate_latencies_ms=[600, 750, 820, 910, 1020, 1100],
@@ -145,6 +145,6 @@ def test_promotion_gate_ship_and_rollback_memos() -> None:
     assert "`SHIP`" in memo
 
     worse = _make_eval_results([0.55, 0.60, 0.50, 0.58, 0.62, 0.54], veto_indices={2})
-    rollback = gate.evaluate("mojo-agent-bad", base, worse)
+    rollback = gate.evaluate("support-agent-bad", base, worse)
     assert rollback.verdict == "ROLLBACK"
     assert rollback.candidate_veto_rate == pytest.approx(1 / 6, abs=1e-5)

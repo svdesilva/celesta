@@ -34,8 +34,11 @@ flowchart LR
 ## Quickstart
 
 ```bash
-pip install celesta
+pip install "celesta @ git+https://github.com/svdesilva/celesta@v0.2.0"
 ```
+
+Already have agent traces? Load an OpenTelemetry GenAI or Langfuse export with
+`celesta.otel.load_otel_genai` or `celesta.langfuse.load_langfuse` and run the same diagnostics on them.
 
 ```python
 from celesta import (
@@ -84,20 +87,27 @@ policy_report = PolicyEngine(
 
 # 2. Score with a weight-normalized Rubric + hard-veto reliability checks
 rubric = Rubric(
-    name="account-brief",
+    name="ticket-summary",
     pass_threshold=0.75,
     criteria=[
         Criterion(
             name="grounded_terms",
             weight=0.6,
             kind="contains_all",
-            params={"terms": ["pipeline", "intent"]},
+            params={"terms": ["refund", "order"]},
         ),
         Criterion(name="no_loops", weight=0.4, kind="no_loops", veto=True, min_score=1.0),
     ],
 )
 cand_evals = rubric.evaluate_batch_sync(
-    [EvalSample(sample_id="s1", prompt="Brief", output="Strong pipeline intent.", trace=trace)]
+    [
+        EvalSample(
+            sample_id="s1",
+            prompt="Summarize ticket",
+            output="Refund issued for the lost order.",
+            trace=trace,
+        )
+    ]
 )
 
 # 3. Verify judge calibration & emit a statistical Launch Gate Decision Memo
