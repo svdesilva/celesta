@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -14,6 +15,8 @@ from celesta.calibration import CalibrationPair, JudgeCalibrator
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_PATH = ROOT / "benchmarks" / "data" / "noisy_judge_v1.jsonl"
+SUMMARY_PATH = ROOT / "benchmarks" / "data" / "noisy_judge_v1.summary.json"
+DATASHEET_PATH = ROOT / "benchmarks" / "data" / "DATASHEET.md"
 GENERATOR_PATH = ROOT / "benchmarks" / "build_noisy_dataset.py"
 SLICES = {"retrieval_qa", "tool_use", "summarization", "refusal"}
 
@@ -108,3 +111,43 @@ def test_generator_is_seed_dependent() -> None:
     gen = _load_generator()
     assert gen.build_rows(seed=1, per_slice=5) == gen.build_rows(seed=1, per_slice=5)
     assert gen.build_rows(seed=1, per_slice=5) != gen.build_rows(seed=2, per_slice=5)
+
+
+def test_summary_and_checksum_match_data() -> None:
+    gen = _load_generator()
+    rows = gen.build_rows()
+    assert SUMMARY_PATH.read_text(encoding="utf-8") == gen.render_summary(rows)
+
+    summary = json.loads(SUMMARY_PATH.read_text(encoding="utf-8"))
+    digest = hashlib.sha256(DATA_PATH.read_bytes()).hexdigest()
+    assert summary["sha256"] == digest
+    assert digest in DATASHEET_PATH.read_text(encoding="utf-8")
+
+
+def _pct(rate: float) -> str:
+    return f"{rate * 100:.1f}%"
+
+
+def test_datasheet_table_matches_summary() -> None:
+    summary = json.loads(SUMMARY_PATH.read_text(encoding="utf-8"))
+    datasheet = DATASHEET_PATH.read_text(encoding="utf-8")
+    groups = {f"`{name}`": stats for name, stats in summary["slices"].items()}
+    groups["**All**"] = summary["overall"]
+    for label, stats in groups.items():
+        row = (
+            f"| {label} | {stats['rows']} | {_pct(stats['human_pass_rate'])} | "
+            f"{_pct(stats['judge_pass_rate'])} | {_pct(stats['annotators_unanimous_rate'])} |"
+        )
+        assert row in datasheet, f"Datasheet row out of date: {row}"
+
+
+def test_check_mode(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    gen = _load_generator()
+    assert gen.main(["--check"]) == 0
+    assert "up to date" in capsys.readouterr().out
+
+    rows = gen.build_rows()
+    rows[0] = rows[0] | {"judge_score": 0.0}
+    monkeypatch.setattr(gen, "build_rows", lambda: rows)
+    assert gen.main(["--check"]) == 1
+    assert "noisy_judge_v1.jsonl" in capsys.readouterr().out

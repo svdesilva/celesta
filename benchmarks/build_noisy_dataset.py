@@ -7,21 +7,26 @@ confidence. The judge is deliberately imperfect: noisy, lenient on one slice, ha
 another and overconfident, so calibration diagnostics have something real to find.
 
 Only ``random.Random.random()`` is used, whose output for a given seed is stable across
-Python versions, so rerunning this script reproduces the committed file byte for byte:
+Python versions, so rerunning this script reproduces the committed files byte for byte:
 
-    python benchmarks/build_noisy_dataset.py
+    python benchmarks/build_noisy_dataset.py           # regenerate data + summary
+    python benchmarks/build_noisy_dataset.py --check   # exit 1 if committed files drifted
 """
 
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
 import math
 import random
+import sys
 from pathlib import Path
 from typing import Any
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 DATASET_PATH = DATA_DIR / "noisy_judge_v1.jsonl"
+SUMMARY_PATH = DATA_DIR / "noisy_judge_v1.summary.json"
 SEED = 20261209
 SAMPLES_PER_SLICE = 60
 
@@ -127,19 +132,97 @@ def build_rows(seed: int = SEED, per_slice: int = SAMPLES_PER_SLICE) -> list[dic
     return rows
 
 
+def _rates(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    n = len(rows)
+    return {
+        "rows": n,
+        "human_pass_rate": round(sum(r["human_score"] for r in rows) / n, 4),
+        "judge_pass_rate": round(sum(r["judge_score"] >= 0.5 for r in rows) / n, 4),
+        "annotators_unanimous_rate": round(
+            sum(len(set(r["annotator_labels"].values())) == 1 for r in rows) / n, 4
+        ),
+    }
+
+
+def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Composition statistics reported in the datasheet, overall and per slice."""
+    names = list(ANNOTATORS)
+    pairwise = {
+        f"{a}-{b}": round(
+            sum(r["annotator_labels"][a] == r["annotator_labels"][b] for r in rows) / len(rows),
+            4,
+        )
+        for i, a in enumerate(names)
+        for b in names[i + 1 :]
+    }
+    slices = {
+        name: _rates([r for r in rows if r["slice_name"] == name])
+        for name in SLICES
+        if any(r["slice_name"] == name for r in rows)
+    }
+    return {
+        "dataset": DATASET_PATH.name,
+        "seed": SEED,
+        "overall": _rates(rows),
+        "slices": slices,
+        "annotator_pass_rates": {
+            a: round(sum(r["annotator_labels"][a] for r in rows) / len(rows), 4) for a in names
+        },
+        "annotator_pairwise_agreement": pairwise,
+    }
+
+
+def render_jsonl(rows: list[dict[str, Any]]) -> str:
+    """Serialize rows as JSON Lines with stable key order and a trailing newline."""
+    return "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
+
+
+def render_summary(rows: list[dict[str, Any]]) -> str:
+    """Serialize the summary, including the SHA-256 of the JSONL file it describes."""
+    digest = hashlib.sha256(render_jsonl(rows).encode("utf-8")).hexdigest()
+    return json.dumps(summarize(rows) | {"sha256": digest}, indent=2) + "\n"
+
+
 def write_jsonl(rows: list[dict[str, Any]], path: Path) -> None:
     """Write rows as UTF-8 JSON Lines with stable key order and a trailing newline."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    text = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
-    path.write_text(text, encoding="utf-8")
+    path.write_text(render_jsonl(rows), encoding="utf-8")
 
 
-def main() -> None:
-    """Regenerate ``benchmarks/data/noisy_judge_v1.jsonl``."""
+def check(rows: list[dict[str, Any]]) -> list[str]:
+    """Return the committed files that differ from what the generator produces."""
+    expected = {DATASET_PATH: render_jsonl(rows), SUMMARY_PATH: render_summary(rows)}
+    return [
+        path.name
+        for path, text in expected.items()
+        if not path.exists() or path.read_text(encoding="utf-8") != text
+    ]
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Regenerate the dataset and its summary, or verify them with ``--check``."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="do not write; exit 1 if the committed files differ from the generator output",
+    )
+    args = parser.parse_args(argv)
     rows = build_rows()
+
+    if args.check:
+        drifted = check(rows)
+        if drifted:
+            print(f"Out of date: {', '.join(drifted)}. Rerun without --check.")
+            return 1
+        print(f"{DATASET_PATH.name} and {SUMMARY_PATH.name} are up to date.")
+        return 0
+
     write_jsonl(rows, DATASET_PATH)
-    print(f"Wrote {len(rows)} rows to {DATASET_PATH}")
+    SUMMARY_PATH.write_text(render_summary(rows), encoding="utf-8")
+    print(f"Wrote {len(rows)} rows to {DATASET_PATH} and summary to {SUMMARY_PATH}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

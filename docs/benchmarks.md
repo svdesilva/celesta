@@ -57,4 +57,7 @@ report = JudgeCalibrator(pass_threshold=0.5).evaluate(pairs)
 
 How it was generated, its composition and its limitations are documented in the
 [datasheet](https://github.com/svdesilva/celesta/blob/main/benchmarks/data/DATASHEET.md).
-Regenerate it byte for byte with `python benchmarks/build_noisy_dataset.py`.
+Per-slice pass rates, annotator agreement and the file's SHA-256 are in
+[`noisy_judge_v1.summary.json`](https://github.com/svdesilva/celesta/blob/main/benchmarks/data/noisy_judge_v1.summary.json).
+Regenerate both files byte for byte with `python benchmarks/build_noisy_dataset.py`, or
+verify them without writing with `python benchmarks/build_noisy_dataset.py --check`.

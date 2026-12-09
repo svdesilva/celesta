@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- `benchmarks/data/noisy_judge_v1.jsonl`: a small, CC0-licensed, fully synthetic judge-vs-human benchmark set (240 rows, 4 slices) with three simulated annotators, majority-vote human labels and a deliberately biased, overconfident judge, plus a datasheet and a deterministic generator (`benchmarks/build_noisy_dataset.py`).
+- `benchmarks/data/noisy_judge_v1.jsonl`: a small, CC0-licensed, fully synthetic judge-vs-human benchmark set (240 rows, 4 slices) with three simulated annotators, majority-vote human labels and a deliberately biased, overconfident judge, plus a datasheet, a machine-readable summary with a SHA-256 checksum (`noisy_judge_v1.summary.json`) and a deterministic generator (`benchmarks/build_noisy_dataset.py`) with a `--check` mode that fails when committed files drift.
 
 ## [0.1.0] - 2026-11-28
 
