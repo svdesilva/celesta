@@ -13,6 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   bootstrap 95% CIs, annotator-vs-annotator kappa for context, per-slice metrics and the
   reliability diagram (Markdown table, plus an optional PNG via `--plot`). The judge comes out
   not trustworthy (false-pass 21.2%), and the docs say so.
+- `python benchmarks/run_benchmarks.py --check`: reruns every benchmark without writing and
+  exits 1, listing each changed, missing or new metric, if the results drift from the committed
+  `results.json` (absolute tolerance `1e-5`, configurable with `--tolerance`). A new
+  `benchmarks` CI job runs it, plus `build_noisy_dataset.py --check`, on every push and PR.
+
+### Changed
+- `benchmarks/run_benchmarks.py` imports matplotlib lazily with the headless `Agg` backend and
+  takes an output directory for its plots.
 
 ## [0.2.0] - 2026-12-09
 
