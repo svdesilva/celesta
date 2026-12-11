@@ -6,6 +6,28 @@ All benchmarks are deterministic and reproducible via:
 python benchmarks/run_benchmarks.py
 ```
 
+This rewrites `benchmarks/results.json` and the plots in `docs/assets/`.
+
+### Drift check in CI
+
+CI reruns every benchmark on each push and pull request and fails if any number moved:
+
+```bash
+python benchmarks/run_benchmarks.py --check
+```
+
+`--check` recomputes all metrics, draws the plots into a temporary directory, writes nothing,
+and compares the fresh metrics against the committed `results.json`. Each metric must match
+within an absolute tolerance of `1e-5` (override with `--tolerance`), which absorbs
+last-digit float noise but not a real change. Missing or new metrics also count as drift.
+The plots are not compared byte for byte, because PNG output varies across matplotlib
+versions.
+
+If a change to `celesta` moves a benchmark on purpose, rerun the script without `--check`
+and commit `results.json`, the plots and any numbers quoted on this page in the same PR, so
+the reviewer sees the change. The same CI job also runs
+`python benchmarks/build_noisy_dataset.py --check` for the dataset below.
+
 ## 1. Sequential Rollout Gating (SPRT) vs. Fixed Horizon ($N = 200$)
 
 Across 250 Monte Carlo trials per scenario ($p_0 = 0.75$, $p_1 = 0.88$, $\alpha = 0.05$, $\beta = 0.10$), `celesta.gates.SPRTTest` reaches statistically controlled decisions in **14–37 samples** instead of waiting for a fixed 200-sample evaluation run:

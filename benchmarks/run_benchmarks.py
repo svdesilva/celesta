@@ -1,11 +1,21 @@
-"""Reproducible benchmarks and visual plots for celesta."""
+"""Reproducible benchmarks and visual plots for celesta.
+
+Run ``python benchmarks/run_benchmarks.py`` to regenerate ``results.json`` and the plots in
+``docs/assets/``. Run it with ``--check`` to recompute everything without touching the
+committed files and exit 1 if any metric drifted from ``results.json``; CI does this on
+every push and pull request.
+"""
 
 from __future__ import annotations
 
+import argparse
 import json
+import math
+import sys
+import tempfile
 from pathlib import Path
+from typing import Any
 
-import matplotlib.pyplot as plt
 import numpy as np
 
 from celesta.calibration import CalibrationPair, JudgeCalibrator
@@ -13,10 +23,22 @@ from celesta.gates import ModelCandidate, SPRTTest, pareto_frontier
 
 ASSETS_DIR = Path(__file__).resolve().parent.parent / "docs" / "assets"
 RESULTS_PATH = Path(__file__).resolve().parent / "results.json"
+DEFAULT_TOLERANCE = 1e-5
 
 
-def benchmark_sprt_vs_fixed(seed: int = 42) -> dict[str, float]:
+def _pyplot() -> Any:
+    """Import pyplot lazily with a headless backend, so the drift check logic needs no plots."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    return plt
+
+
+def benchmark_sprt_vs_fixed(seed: int = 42, assets_dir: Path = ASSETS_DIR) -> dict[str, float]:
     """Compare sample efficiency of SPRT sequential gating vs fixed N=200 trials."""
+    plt = _pyplot()
     rng = np.random.default_rng(seed)
     sprt = SPRTTest(p0=0.75, p1=0.88, alpha=0.05, beta=0.10)
 
@@ -95,7 +117,7 @@ def benchmark_sprt_vs_fixed(seed: int = 42) -> dict[str, float]:
     ax.legend(frameon=True, fontsize=8.5, loc="best")
     ax.grid(alpha=0.25)
     fig.tight_layout()
-    fig.savefig(ASSETS_DIR / "sprt_stopping.png")
+    fig.savefig(assets_dir / "sprt_stopping.png")
     plt.close(fig)
 
     return {f"{k} avg_n": v for k, v in avg_samples.items()} | {
@@ -103,8 +125,11 @@ def benchmark_sprt_vs_fixed(seed: int = 42) -> dict[str, float]:
     }
 
 
-def benchmark_calibration_and_pareto(seed: int = 42) -> dict[str, float]:
+def benchmark_calibration_and_pareto(
+    seed: int = 42, assets_dir: Path = ASSETS_DIR
+) -> dict[str, float]:
     """Generate reliability diagram and quality-latency-cost Pareto plot."""
+    plt = _pyplot()
     rng = np.random.default_rng(seed)
     n = 500
     true_probs = rng.uniform(0.10, 0.95, size=n)
@@ -227,7 +252,7 @@ def benchmark_calibration_and_pareto(seed: int = 42) -> dict[str, float]:
     ax2.grid(alpha=0.25)
 
     fig.tight_layout()
-    fig.savefig(ASSETS_DIR / "pareto_calibration.png")
+    fig.savefig(assets_dir / "pareto_calibration.png")
     plt.close(fig)
 
     return {
@@ -237,15 +262,93 @@ def benchmark_calibration_and_pareto(seed: int = 42) -> dict[str, float]:
     }
 
 
-def main() -> None:
-    """Run all benchmarks and save quantitative results + charts."""
-    ASSETS_DIR.mkdir(parents=True, exist_ok=True)
-    sprt_metrics = benchmark_sprt_vs_fixed()
-    cal_metrics = benchmark_calibration_and_pareto()
-    summary = {"sprt": sprt_metrics, "calibration_and_pareto": cal_metrics}
+def run_all(assets_dir: Path = ASSETS_DIR) -> dict[str, dict[str, float]]:
+    """Run every benchmark, writing plots into ``assets_dir``, and return the metrics."""
+    assets_dir.mkdir(parents=True, exist_ok=True)
+    return {
+        "sprt": benchmark_sprt_vs_fixed(assets_dir=assets_dir),
+        "calibration_and_pareto": benchmark_calibration_and_pareto(assets_dir=assets_dir),
+    }
+
+
+def compare_results(
+    expected: dict[str, Any], actual: dict[str, Any], tolerance: float = DEFAULT_TOLERANCE
+) -> list[str]:
+    """Describe every difference between two results dicts; an empty list means no drift.
+
+    Numbers match when they are within ``tolerance`` of each other (absolute), which absorbs
+    last-digit float noise across platforms but not a real change in a metric. Missing or
+    extra keys at any level always count as drift.
+    """
+    drift: list[str] = []
+
+    def walk(exp: Any, act: Any, path: str) -> None:
+        if isinstance(exp, dict) and isinstance(act, dict):
+            for key in sorted(exp.keys() - act.keys()):
+                drift.append(f"{path}{key}: missing from the rerun")
+            for key in sorted(act.keys() - exp.keys()):
+                drift.append(f"{path}{key}: new in the rerun, not in results.json")
+            for key in sorted(exp.keys() & act.keys()):
+                walk(exp[key], act[key], f"{path}{key}.")
+            return
+        name = path.rstrip(".")
+        numeric = (int, float)
+        if (
+            isinstance(exp, numeric)
+            and isinstance(act, numeric)
+            and not isinstance(exp, bool)
+            and not isinstance(act, bool)
+        ):
+            if not math.isclose(exp, act, rel_tol=0.0, abs_tol=tolerance):
+                drift.append(f"{name}: committed {exp!r}, rerun {act!r}")
+        elif exp != act:
+            drift.append(f"{name}: committed {exp!r}, rerun {act!r}")
+
+    walk(expected, actual, "")
+    return drift
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run all benchmarks and save results + charts, or verify them with ``--check``."""
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="do not write; exit 1 if the rerun drifts from the committed results.json",
+    )
+    parser.add_argument(
+        "--tolerance",
+        type=float,
+        default=DEFAULT_TOLERANCE,
+        help=f"absolute tolerance per metric in --check mode (default: {DEFAULT_TOLERANCE})",
+    )
+    args = parser.parse_args(argv)
+
+    if args.check:
+        with tempfile.TemporaryDirectory() as scratch:
+            summary = run_all(Path(scratch))
+        if not RESULTS_PATH.exists():
+            print(f"{RESULTS_PATH.name} is missing. Rerun without --check.")
+            return 1
+        committed = json.loads(RESULTS_PATH.read_text(encoding="utf-8"))
+        drift = compare_results(committed, summary, args.tolerance)
+        if drift:
+            print(f"{RESULTS_PATH.name} drifted from a fresh benchmark run:")
+            for line in drift:
+                print(f"  - {line}")
+            print(
+                "If the change is intended, rerun `python benchmarks/run_benchmarks.py` and "
+                "commit results.json, the plots and any numbers quoted in docs/benchmarks.md."
+            )
+            return 1
+        print(f"{RESULTS_PATH.name} matches a fresh benchmark run (tolerance {args.tolerance}).")
+        return 0
+
+    summary = run_all()
     RESULTS_PATH.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(json.dumps(summary, indent=2))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
