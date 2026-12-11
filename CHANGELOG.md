@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   bootstrap 95% CIs, annotator-vs-annotator kappa for context, per-slice metrics and the
   reliability diagram (Markdown table, plus an optional PNG via `--plot`). The judge comes out
   not trustworthy (false-pass 21.2%), and the docs say so.
+- `docs/statistics.md`: concepts page on the paired bootstrap CI, Wald's SPRT and ECE, with the
+  formulas as implemented, how the gate uses each one, and their assumptions and caveats. Its
+  worked examples run in CI. The docs site now loads MathJax so formulas render.
 
 ## [0.2.0] - 2026-12-09
 

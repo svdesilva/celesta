@@ -53,9 +53,14 @@ markdown_extensions:
   - pymdownx.highlight:
       anchor_linenums: true
 
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
+
 nav:
   - Overview: index.md
   - Architecture & Math: concepts.md
+  - Statistics: statistics.md
   - Primitives:
       - Traces: api/traces.md
       - Langfuse import: api/langfuse.md

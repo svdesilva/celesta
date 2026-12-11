@@ -1,5 +1,8 @@
 # Architecture & Statistical Foundations
 
+The formulas, assumptions and caveats behind the bootstrap, SPRT and ECE are written out in
+[Statistics behind the gate](statistics.md).
+
 ## 1. Execution DAG Critical Path (`celesta.traces`)
 
 Agent runs frequently execute retrieval or tool calls concurrently. Summing span durations overcounts latency. `TraceGraph.critical_path()` computes the longest root-to-leaf path through the execution DAG and isolates retry/ping-pong loops via n-gram cycle detection.
