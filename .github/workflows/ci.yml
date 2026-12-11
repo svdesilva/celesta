@@ -45,3 +45,14 @@ jobs:
       - name: Build docs (strict)
         if: matrix.python-version == '3.12'
         run: uv run mkdocs build --strict
+
+  playground:
+    # The browser ship gate must reach the same verdicts as the Python package.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check the JavaScript gate against celesta's verdicts
+        run: node --test playground/test/*.test.mjs

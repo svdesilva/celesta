@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ship gate · celesta</title>
+<meta name="description" content="Should this agent change ship? Paste paired eval scores and get a ship, hold or roll back decision with the statistics behind it. Runs in your browser.">
+<meta property="og:title" content="Should this agent change ship?">
+<meta property="og:description" content="A ship gate for AI agents: paired eval scores in, a ship, hold or roll back decision and memo out. Your data stays in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23142030%22/%3E%3Cpath d=%22M9 17l5 5 9-11%22 stroke=%22%235fd19b%22 stroke-width=%223.5%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="https://github.com/svdesilva/celesta">celesta</a>
+  <span class="crumb">Ship gate</span>
+  <a class="gh" href="https://github.com/svdesilva/celesta">Source on GitHub</a>
+</header>
+
+<main>
+  <section class="intro">
+    <h1>Should this agent change ship?</h1>
+    <p>Give it eval scores for what is live and for the change you want to ship, case by case. It checks quality, pass rate, hard failures, judge agreement, latency and cost, then writes the decision memo. Nothing leaves your browser.</p>
+  </section>
+
+  <nav class="scenarios" aria-label="Examples">
+    <span class="nav-label">Try an example</span>
+    <div class="chips" id="chips"></div>
+  </nav>
+
+  <div class="layout">
+    <section class="result" aria-live="polite" aria-labelledby="verdict">
+      <div class="verdict-row">
+        <p class="verdict" id="verdict">…</p>
+        <p class="why" id="why">Loading the example.</p>
+      </div>
+
+      <figure class="chart" id="chart-fig">
+        <figcaption>
+          <strong>Where the true change in quality could be</strong>
+          <span>Each bar counts resamples of your cases. The shaded band is the 95% interval. To ship, it has to stay right of the floor.</span>
+        </figcaption>
+        <div class="chart-box"><svg id="chart" role="img"></svg><div class="tip" id="tip" hidden></div></div>
+      </figure>
+
+      <h2 class="h">Checks</h2>
+      <ul class="checks" id="checks"></ul>
+
+      <div class="memo-head">
+        <h2 class="h">Decision memo</h2>
+        <div class="actions">
+          <button type="button" id="copy">Copy memo</button>
+          <button type="button" id="download">Download .md</button>
+          <button type="button" id="share">Copy share link</button>
+        </div>
+      </div>
+      <pre class="memo" id="memo"></pre>
+    </section>
+
+    <aside class="evidence" aria-labelledby="ev-h">
+      <h2 class="h" id="ev-h">Evidence</h2>
+      <p class="data-line" id="data-line"></p>
+
+      <details id="data-box">
+        <summary>Use your own scores</summary>
+        <p class="hint">One row per test case. Required: <code>baseline_score</code> and <code>candidate_score</code>, from 0 to 1. Optional: <code>case_id</code>, <code>candidate_passed</code>, <code>candidate_veto</code>, <code>latency_ms</code>, <code>cost_usd</code>.</p>
+        <label class="file">Upload a CSV <input type="file" id="file" accept=".csv,text/csv"></label>
+        <textarea id="csv" spellcheck="false" rows="8" aria-label="Eval scores as CSV"></textarea>
+        <p class="hint">Judge check, optional: paste human and LLM-judge scores for the same answers, with <code>human_score</code>, <code>judge_score</code> and optionally <code>judge_confidence</code>.</p>
+        <label class="file">Upload judge scores <input type="file" id="cal-file" accept=".csv,text/csv"></label>
+        <textarea id="cal" spellcheck="false" rows="4" aria-label="Judge calibration scores as CSV"></textarea>
+        <button type="button" id="run" class="primary">Run the gate</button>
+        <p class="error" id="error" role="alert" hidden></p>
+      </details>
+
+      <h3 class="h3">Thresholds</h3>
+      <form id="thresholds" class="thresholds">
+        <label><span>An answer passes at</span><input type="number" name="passThreshold" step="0.05" min="0" max="1"></label>
+        <label><span>Minimum pass rate</span><input type="number" name="minPassRate" step="0.05" min="0" max="1"></label>
+        <label><span>Largest regression you accept</span><input type="number" name="maxRegression" step="0.005" min="0" max="1"></label>
+        <label><span>Hard failures allowed</span><input type="number" name="maxVetoRate" step="0.01" min="0" max="1"></label>
+        <label><span>p95 latency budget, ms</span><input type="number" name="maxP95LatencyMs" step="100" min="0" placeholder="none"></label>
+        <label><span>Cost budget per task, $</span><input type="number" name="maxMeanCostUsd" step="0.001" min="0" placeholder="none"></label>
+        <label class="check"><input type="checkbox" name="requireCalibratedJudge"><span>Block on an untrustworthy judge</span></label>
+      </form>
+    </aside>
+  </div>
+</main>
+
+<footer>
+  The same gate as the <a href="https://github.com/svdesilva/celesta">celesta</a> Python package (<code>celesta.gates.PromotionGate</code>), checked against it on every example. Bootstrap intervals use 2,000 resamples, paired by case.
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

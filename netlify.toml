@@ -1,0 +1,10 @@
+# The ship-gate playground is a static site; no build step.
+[build]
+  publish = "playground"
+  command = ""
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"

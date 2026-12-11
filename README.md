@@ -31,6 +31,8 @@ flowchart LR
     G --> M[Decision Memo<br/>SHIP / HOLD / ROLLBACK]
 ```
 
+**Try the gate without installing anything:** the [ship-gate playground](playground/) runs the same promotion gate in your browser. Paste paired eval scores, get the verdict, the bootstrap interval and the decision memo.
+
 ## Quickstart
 
 ```bash
