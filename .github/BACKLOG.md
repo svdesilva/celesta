@@ -33,6 +33,8 @@ Item numbers are stable IDs, not order: work follows the order of the list.
 - [x] 12 `feat/calibration-real-demo`: calibration example on the noisy set; report kappa, ECE and the reliability diagram honestly
 - [x] 13 `ci/benchmarks-regenerate`: CI job that reruns `run_benchmarks.py` and fails if `results.json` drifts unexpectedly
 - [ ] 14 `docs/concepts-statistics`: concepts page explaining bootstrap, SPRT and ECE with formulas
+- [ ] 13 `ci/benchmarks-regenerate`: CI job that reruns `run_benchmarks.py` and fails if `results.json` drifts unexpectedly
+- [x] 14 `docs/concepts-statistics`: concepts page explaining bootstrap, SPRT and ECE with formulas
 - [x] 15 `release/v0.2.0`: shipped
 - [ ] 15a `release/v0.2.1`: bump version, CHANGELOG, release notes once 12–14 are merged
 

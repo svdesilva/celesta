@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - `benchmarks/run_benchmarks.py` imports matplotlib lazily with the headless `Agg` backend and
   takes an output directory for its plots.
+- `docs/statistics.md`: concepts page on the paired bootstrap CI, Wald's SPRT and ECE, with the
+  formulas as implemented, how the gate uses each one, and their assumptions and caveats. Its
+  worked examples run in CI. The docs site now loads MathJax so formulas render.
 
 ## [0.2.0] - 2026-12-09
 
