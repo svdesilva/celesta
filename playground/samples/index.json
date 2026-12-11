@@ -1,0 +1,32 @@
+{
+  "budgets": {
+    "max_p95_latency_ms": 3000.0,
+    "max_mean_cost_usd": 0.01
+  },
+  "scenarios": [
+    {
+      "key": "prompt-tweak",
+      "title": "A prompt tweak",
+      "blurb": "Tighter instructions for the ticket summarizer.",
+      "calibration": false
+    },
+    {
+      "key": "cheaper-model",
+      "title": "A cheaper model",
+      "blurb": "Swap to a smaller model to cut cost per ticket by about 60%.",
+      "calibration": false
+    },
+    {
+      "key": "retrieval-bug",
+      "title": "A broken retrieval index",
+      "blurb": "A reindex that silently dropped half the knowledge base.",
+      "calibration": false
+    },
+    {
+      "key": "untrusted-judge",
+      "title": "Scores from an untested judge",
+      "blurb": "Looks like a win, but the LLM judge disagrees with humans.",
+      "calibration": true
+    }
+  ]
+}

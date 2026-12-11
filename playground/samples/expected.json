@@ -1,0 +1,75 @@
+{
+  "prompt-tweak": {
+    "verdict": "SHIP",
+    "checks": {
+      "statistical_non_regression": true,
+      "rubric_pass_rate": true,
+      "hard_veto_rate": true,
+      "p95_latency_budget": true,
+      "mean_cost_budget": true
+    },
+    "baseline_mean": 0.875944,
+    "candidate_mean": 0.891712,
+    "ci_low": 0.007931,
+    "ci_high": 0.023469,
+    "pass_rate": 0.9625,
+    "veto_rate": 0.0,
+    "kappa": null,
+    "ece": null
+  },
+  "cheaper-model": {
+    "verdict": "HOLD",
+    "checks": {
+      "statistical_non_regression": false,
+      "rubric_pass_rate": true,
+      "hard_veto_rate": true,
+      "p95_latency_budget": true,
+      "mean_cost_budget": true
+    },
+    "baseline_mean": 0.88345,
+    "candidate_mean": 0.872906,
+    "ci_low": -0.026997,
+    "ci_high": 0.005107,
+    "pass_rate": 0.85,
+    "veto_rate": 0.0,
+    "kappa": null,
+    "ece": null
+  },
+  "retrieval-bug": {
+    "verdict": "ROLLBACK",
+    "checks": {
+      "statistical_non_regression": false,
+      "rubric_pass_rate": false,
+      "hard_veto_rate": false,
+      "p95_latency_budget": true,
+      "mean_cost_budget": true
+    },
+    "baseline_mean": 0.889381,
+    "candidate_mean": 0.76955,
+    "ci_low": -0.139325,
+    "ci_high": -0.102224,
+    "pass_rate": 0.61875,
+    "veto_rate": 0.0375,
+    "kappa": null,
+    "ece": null
+  },
+  "untrusted-judge": {
+    "verdict": "HOLD",
+    "checks": {
+      "statistical_non_regression": true,
+      "rubric_pass_rate": true,
+      "hard_veto_rate": true,
+      "judge_calibration": false,
+      "p95_latency_budget": true,
+      "mean_cost_budget": true
+    },
+    "baseline_mean": 0.873506,
+    "candidate_mean": 0.899925,
+    "ci_low": 0.018742,
+    "ci_high": 0.034,
+    "pass_rate": 0.95,
+    "veto_rate": 0.0,
+    "kappa": 0.394619,
+    "ece": 0.237783
+  }
+}
