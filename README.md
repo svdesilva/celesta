@@ -162,7 +162,12 @@ Reproducible via [`benchmarks/run_benchmarks.py`](benchmarks/run_benchmarks.py):
 celesta trace path/to/traces.jsonl
 celesta policy policy.yaml path/to/traces.jsonl
 celesta calibrate pairs.json --threshold 0.75
+celesta gate celesta.yml baseline.jsonl candidate.jsonl --markdown memo.md --json decision.json
 ```
+
+`celesta gate` exits 0 on `SHIP` and 1 on `HOLD` or `ROLLBACK`, so it can fail a CI job directly.
+See the [command-line docs](docs/cli.md) for the config and result-file formats, and
+[`examples/gate/`](examples/gate/) for a runnable synthetic example.
 
 ## Development
 
