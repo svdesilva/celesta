@@ -21,6 +21,7 @@ from celesta.calibration import (
 from celesta.gates import (
     BootstrapResult,
     GateCheck,
+    GateConfig,
     GateDecision,
     GateThresholds,
     ModelCandidate,
@@ -70,6 +71,7 @@ __all__ = [
     "EvalResult",
     "EvalSample",
     "GateCheck",
+    "GateConfig",
     "GateDecision",
     "GateThresholds",
     "GeminiJudgeBackend",

@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from typing import Literal
+from pathlib import Path
+from typing import Any, Literal
 
 import numpy as np
-from pydantic import BaseModel, Field
+import yaml
+from pydantic import BaseModel, ConfigDict, Field
 
 from celesta.calibration import CalibrationReport
 from celesta.policies import PolicyReport
@@ -207,16 +209,74 @@ class GateCheck(BaseModel):
 
 
 class GateThresholds(BaseModel):
-    """Operational and statistical thresholds governing release promotion."""
+    """Operational and statistical thresholds governing release promotion.
 
-    min_pass_rate: float = 0.80
-    max_veto_rate: float = 0.0
-    max_regression: float = 0.02
-    min_lift: float = -0.02
-    max_p95_latency_ms: float | None = None
-    max_mean_cost_usd: float | None = None
-    require_calibrated_judge: bool = True
-    max_policy_denies: int = 0
+    Unknown fields are rejected, so a misspelled threshold fails loudly instead of silently
+    falling back to its default.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    min_pass_rate: float = Field(
+        default=0.80, ge=0.0, le=1.0, description="Minimum candidate rubric pass rate."
+    )
+    max_veto_rate: float = Field(
+        default=0.0, ge=0.0, le=1.0, description="Maximum share of candidate samples vetoed."
+    )
+    max_regression: float = Field(
+        default=0.02,
+        ge=0.0,
+        description="Non-inferiority margin: the bootstrap CI lower bound must be >= -this.",
+    )
+    min_lift: float = Field(
+        default=-0.02, description="Minimum observed mean delta (candidate - baseline)."
+    )
+    max_p95_latency_ms: float | None = Field(
+        default=None, gt=0.0, description="P95 candidate latency budget in ms; null disables."
+    )
+    max_mean_cost_usd: float | None = Field(
+        default=None, ge=0.0, description="Mean candidate cost budget in USD; null disables."
+    )
+    require_calibrated_judge: bool = Field(
+        default=True,
+        description="If true, an untrustworthy judge is a blocker; if false, a warning.",
+    )
+    max_policy_denies: int = Field(
+        default=0, ge=0, description="Maximum traces denied by the policy audit."
+    )
+
+
+class GateConfig(BaseModel):
+    """Schema for a `celesta.yml` gate config, as read by `celesta gate`.
+
+    Every key is optional. Unknown keys are rejected at every level.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        title="celesta gate config",
+        json_schema_extra={"$schema": "https://json-schema.org/draft/2020-12/schema"},
+    )
+
+    release: str = Field(
+        default="candidate", min_length=1, description="Release name shown in the memo."
+    )
+    pass_threshold: float = Field(
+        default=0.75,
+        ge=0.0,
+        le=1.0,
+        description="A sample without an explicit `passed` passes when score >= this and no veto.",
+    )
+    seed: int = Field(default=42, description="Bootstrap seed, so the decision is reproducible.")
+    thresholds: GateThresholds = Field(
+        default_factory=GateThresholds, description="Gate thresholds; omitted ones keep defaults."
+    )
+
+    @classmethod
+    def from_yaml(cls, path: str | Path) -> GateConfig:
+        """Load and validate a YAML (or JSON) gate config file. An empty file gives defaults."""
+        raw: Any = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+        return cls.model_validate({} if raw is None else raw)
 
 
 class GateDecision(BaseModel):

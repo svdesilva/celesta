@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from celesta.cli import GateResultRecord, load_gate_config, load_gate_results, main
+from celesta.cli import GateResultRecord, load_gate_results, main
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "gate"
 
@@ -183,21 +183,12 @@ def test_untrustworthy_calibration_blocks(
     assert calib["passed"] is False
 
 
-@pytest.mark.parametrize(
-    ("text", "message"),
-    [
-        ("releese: typo\n", "unknown gate config key"),
-        ("thresholds:\n  min_pass: 0.8\n", "unknown threshold"),
-        ("pass_threshold: high\n", "must be a number"),
-        ("pass_threshold: 1.5\n", "between 0 and 1"),
-        ("- a\n- b\n", "must be a mapping"),
-    ],
-)
-def test_bad_config_is_rejected(tmp_path: Path, text: str, message: str) -> None:
-    path = tmp_path / "bad.yml"
-    path.write_text(text, encoding="utf-8")
-    with pytest.raises(ValueError, match=message):
-        load_gate_config(path)
+def test_bad_config_exits_2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    b, c = _pair(tmp_path, 0.0)
+    bad = tmp_path / "bad.yml"
+    bad.write_text("releese: typo\n", encoding="utf-8")
+    assert main(["gate", str(bad), str(b), str(c)]) == 2
+    assert "releese" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(

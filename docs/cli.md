@@ -36,8 +36,9 @@ but `SHIP` without parsing the output.
 
 ### Config file
 
-YAML (or JSON). Every key is optional; unknown keys are rejected so a typo cannot silently
-loosen the gate.
+YAML (or JSON), validated by `GateConfig`. Every key is optional; unknown keys are rejected
+so a typo cannot silently loosen the gate. The [gate config page](gate-config.md) lists every
+key, its range and default, and the JSON Schema for editor completion.
 
 ```yaml
 release: summarizer-v2
@@ -50,8 +51,7 @@ thresholds:           # any GateThresholds field
   max_mean_cost_usd: 0.01
 ```
 
-`thresholds` takes the fields of `GateThresholds` (see the
-[gate checks table](api/gates.md#gate-checks)); anything left out keeps its default.
+`thresholds` takes the fields of `GateThresholds`; anything left out keeps its default.
 
 ### Result files
 
