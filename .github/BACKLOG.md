@@ -40,7 +40,7 @@ Item numbers are stable IDs, not order: work follows the order of the list.
 
 ## v0.3.0: celesta Gate
 
-- [ ] 16 `feat/gate-cli-json`: `celesta gate` CLI that reads a config + two result files and emits memo Markdown and JSON
+- [x] 16 `feat/gate-cli-json`: `celesta gate` CLI that reads a config + two result files and emits memo Markdown and JSON
 - [ ] 17 `feat/gate-config-schema`: pydantic schema + docs for `celesta.yml` gate config
 - [ ] 18 `feat/github-action`: composite GitHub Action `action.yml` that runs `celesta gate` and writes the memo to the job summary
 - [ ] 19 `feat/action-pr-comment`: action option to post/update a single PR comment with the memo
