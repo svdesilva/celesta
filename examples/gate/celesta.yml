@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://svdesilva.github.io/celesta/schemas/celesta-gate.schema.json
 # Gate config for `celesta gate`. Synthetic example: a support-ticket summarizer.
 release: summarizer-v2
 pass_threshold: 0.6   # a sample passes when its score >= this and it has no veto

@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   baseline rows by `sample_id`; `--calibration` adds the judge check. Exits 0 on `SHIP`, 1 on
   `HOLD`/`ROLLBACK`, 2 on invalid input. Documented in `docs/cli.md`, with a synthetic example
   in `examples/gate/`.
+- `GateConfig`: pydantic schema for the `celesta.yml` gate config (`release`, `pass_threshold`,
+  `seed`, `thresholds`), with `GateConfig.from_yaml()`. `celesta gate` now validates its config
+  with it. The JSON Schema is published at `docs/schemas/celesta-gate.schema.json` for editor
+  completion, a test keeps it in sync, and `docs/gate-config.md` documents every key.
 - Ship-gate playground (`playground/`): a static page that runs the promotion gate and judge calibration in the browser, with four synthetic scenarios, a bootstrap chart, a copyable decision memo and share links. A CI job checks its verdicts against the Python package. `netlify.toml` publishes it.
 - `examples/calibration_noisy_judge.py`: judge calibration demo on the public `noisy_judge_v1`
   set. Reports raw agreement, Cohen's kappa, ECE and false-pass/false-fail rates with row-level
@@ -26,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `benchmarks` CI job runs it, plus `build_noisy_dataset.py --check`, on every push and PR.
 
 ### Changed
+- `GateThresholds` now rejects unknown fields and out-of-range values (for example
+  `min_pass_rate` outside [0, 1] or a negative `max_regression`) instead of ignoring or
+  accepting them.
 - `benchmarks/run_benchmarks.py` imports matplotlib lazily with the headless `Agg` backend and
   takes an output directory for its plots.
 - `docs/statistics.md`: concepts page on the paired bootstrap CI, Wald's SPRT and ECE, with the

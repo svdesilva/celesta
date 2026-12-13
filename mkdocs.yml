@@ -62,6 +62,7 @@ nav:
   - Architecture & Math: concepts.md
   - Statistics: statistics.md
   - Command line: cli.md
+  - Gate config: gate-config.md
   - Primitives:
       - Traces: api/traces.md
       - Langfuse import: api/langfuse.md

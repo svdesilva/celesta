@@ -16,12 +16,10 @@ from rich.table import Table
 
 from celesta import __version__
 from celesta.calibration import CalibrationPair, CalibrationReport, JudgeCalibrator
-from celesta.gates import GateThresholds, PromotionGate
+from celesta.gates import GateConfig, PromotionGate
 from celesta.policies import PolicyEngine, PolicySet
 from celesta.rubrics import EvalResult
 from celesta.traces import TraceGraph
-
-_GATE_CONFIG_KEYS = {"release", "pass_threshold", "seed", "thresholds"}
 
 
 def _cmd_trace(args: argparse.Namespace, console: Console) -> int:
@@ -108,31 +106,6 @@ class GateResultRecord(BaseModel):
     cost_usd: float | None = Field(default=None, ge=0.0)
 
 
-def load_gate_config(path: Path) -> dict[str, Any]:
-    """Read a YAML (or JSON) gate config and check its top-level keys."""
-    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    if not isinstance(raw, dict):
-        raise ValueError(f"{path}: gate config must be a mapping, got {type(raw).__name__}.")
-    unknown = sorted(set(raw) - _GATE_CONFIG_KEYS)
-    if unknown:
-        raise ValueError(
-            f"{path}: unknown gate config key(s) {unknown}; "
-            f"expected some of {sorted(_GATE_CONFIG_KEYS)}."
-        )
-    thresholds = raw.get("thresholds") or {}
-    if not isinstance(thresholds, dict):
-        raise ValueError(f"{path}: 'thresholds' must be a mapping.")
-    unknown_t = sorted(set(thresholds) - set(GateThresholds.model_fields))
-    if unknown_t:
-        raise ValueError(f"{path}: unknown threshold(s) {unknown_t}.")
-    pass_threshold = raw.get("pass_threshold", 0.75)
-    if isinstance(pass_threshold, bool) or not isinstance(pass_threshold, int | float):
-        raise ValueError(f"{path}: 'pass_threshold' must be a number, got {pass_threshold!r}.")
-    if not 0.0 <= pass_threshold <= 1.0:
-        raise ValueError(f"{path}: 'pass_threshold' must be between 0 and 1.")
-    return raw
-
-
 def load_gate_results(path: Path) -> list[GateResultRecord]:
     """Read per-sample results from a JSON array or a JSONL file."""
     text = path.read_text(encoding="utf-8").strip()
@@ -206,9 +179,8 @@ def _cmd_gate(args: argparse.Namespace, console: Console) -> int:
         err.print("celesta gate: --markdown and --json cannot both write to stdout.", markup=False)
         return 2
     try:
-        config = load_gate_config(args.config)
-        thresholds = GateThresholds.model_validate(config.get("thresholds") or {})
-        pass_threshold = float(config.get("pass_threshold", 0.75))
+        config = GateConfig.from_yaml(args.config)
+        pass_threshold = config.pass_threshold
         baseline = load_gate_results(args.baseline)
         candidate = _align(baseline, load_gate_results(args.candidate))
         calibration: CalibrationReport | None = None
@@ -218,14 +190,14 @@ def _cmd_gate(args: argparse.Namespace, console: Console) -> int:
             calibration = JudgeCalibrator(pass_threshold=pass_threshold).evaluate(pairs)
         latencies = [r.latency_ms for r in candidate if r.latency_ms is not None]
         costs = [r.cost_usd for r in candidate if r.cost_usd is not None]
-        decision = PromotionGate(thresholds).evaluate(
-            args.release or str(config.get("release", "candidate")),
+        decision = PromotionGate(config.thresholds).evaluate(
+            args.release or config.release,
             _to_eval_results(baseline, pass_threshold),
             _to_eval_results(candidate, pass_threshold),
             calibration=calibration,
             candidate_latencies_ms=latencies or None,
             candidate_costs_usd=costs or None,
-            seed=int(config.get("seed", 42)),
+            seed=config.seed,
         )
     except (OSError, ValueError, ValidationError, yaml.YAMLError) as exc:
         err.print(f"[red]celesta gate: {exc}[/red]", markup=True, highlight=False)

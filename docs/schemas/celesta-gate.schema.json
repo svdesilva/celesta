@@ -1,0 +1,114 @@
+{
+  "$defs": {
+    "GateThresholds": {
+      "additionalProperties": false,
+      "description": "Operational and statistical thresholds governing release promotion.\n\nUnknown fields are rejected, so a misspelled threshold fails loudly instead of silently\nfalling back to its default.",
+      "properties": {
+        "min_pass_rate": {
+          "default": 0.8,
+          "description": "Minimum candidate rubric pass rate.",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Min Pass Rate",
+          "type": "number"
+        },
+        "max_veto_rate": {
+          "default": 0.0,
+          "description": "Maximum share of candidate samples vetoed.",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Max Veto Rate",
+          "type": "number"
+        },
+        "max_regression": {
+          "default": 0.02,
+          "description": "Non-inferiority margin: the bootstrap CI lower bound must be >= -this.",
+          "minimum": 0.0,
+          "title": "Max Regression",
+          "type": "number"
+        },
+        "min_lift": {
+          "default": -0.02,
+          "description": "Minimum observed mean delta (candidate - baseline).",
+          "title": "Min Lift",
+          "type": "number"
+        },
+        "max_p95_latency_ms": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "P95 candidate latency budget in ms; null disables.",
+          "title": "Max P95 Latency Ms"
+        },
+        "max_mean_cost_usd": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Mean candidate cost budget in USD; null disables.",
+          "title": "Max Mean Cost Usd"
+        },
+        "require_calibrated_judge": {
+          "default": true,
+          "description": "If true, an untrustworthy judge is a blocker; if false, a warning.",
+          "title": "Require Calibrated Judge",
+          "type": "boolean"
+        },
+        "max_policy_denies": {
+          "default": 0,
+          "description": "Maximum traces denied by the policy audit.",
+          "minimum": 0,
+          "title": "Max Policy Denies",
+          "type": "integer"
+        }
+      },
+      "title": "GateThresholds",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Schema for a `celesta.yml` gate config, as read by `celesta gate`.\n\nEvery key is optional. Unknown keys are rejected at every level.",
+  "properties": {
+    "release": {
+      "default": "candidate",
+      "description": "Release name shown in the memo.",
+      "minLength": 1,
+      "title": "Release",
+      "type": "string"
+    },
+    "pass_threshold": {
+      "default": 0.75,
+      "description": "A sample without an explicit `passed` passes when score >= this and no veto.",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Pass Threshold",
+      "type": "number"
+    },
+    "seed": {
+      "default": 42,
+      "description": "Bootstrap seed, so the decision is reproducible.",
+      "title": "Seed",
+      "type": "integer"
+    },
+    "thresholds": {
+      "$ref": "#/$defs/GateThresholds",
+      "description": "Gate thresholds; omitted ones keep defaults."
+    }
+  },
+  "title": "celesta gate config",
+  "type": "object"
+}
