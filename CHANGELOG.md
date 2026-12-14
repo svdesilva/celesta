@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `seed`, `thresholds`), with `GateConfig.from_yaml()`. `celesta gate` now validates its config
   with it. The JSON Schema is published at `docs/schemas/celesta-gate.schema.json` for editor
   completion, a test keeps it in sync, and `docs/gate-config.md` documents every key.
+- Composite GitHub Action (`action.yml`, used as `svdesilva/celesta@<ref>`): installs celesta,
+  runs `celesta gate` on a config and two result files, appends the memo to the job summary and
+  fails the step unless the verdict is `SHIP` (`fail-on-hold: false` makes it warn instead).
+  Outputs `verdict`, `exit-code`, `memo-path` and `json-path`. Documented in
+  `docs/github-action.md`.
 - Ship-gate playground (`playground/`): a static page that runs the promotion gate and judge calibration in the browser, with four synthetic scenarios, a bootstrap chart, a copyable decision memo and share links. A CI job checks its verdicts against the Python package. `netlify.toml` publishes it.
 - `examples/calibration_noisy_judge.py`: judge calibration demo on the public `noisy_judge_v1`
   set. Reports raw agreement, Cohen's kappa, ECE and false-pass/false-fail rates with row-level
