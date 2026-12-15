@@ -33,6 +33,20 @@ inputs:
     description: Append the Markdown memo to the job summary ("true" or "false").
     required: false
     default: "true"
+  comment:
+    description: >-
+      Post the memo as a single PR comment, updated in place on reruns ("true" or "false").
+      Needs `pull-requests: write`; a no-op outside pull request events.
+    required: false
+    default: "false"
+  github-token:
+    description: Token used to post the PR comment.
+    required: false
+    default: ${{ github.token }}
+  pr-number:
+    description: PR to comment on. Empty reads it from the pull request event.
+    required: false
+    default: ""
   python-version:
     description: Python version to run celesta with.
     required: false
@@ -133,3 +147,17 @@ runs:
           fi
           echo "::warning title=celesta gate::verdict is $verdict (fail-on-hold is off)."
         fi
+
+    - name: Comment on pull request
+      id: comment
+      if: ${{ always() && inputs.comment == 'true' && steps.gate.outputs.verdict != '' }}
+      shell: bash
+      env:
+        CELESTA_GITHUB_TOKEN: ${{ inputs.github-token }}
+        CELESTA_PR_NUMBER: ${{ inputs.pr-number }}
+        CELESTA_MEMO: ${{ steps.gate.outputs.memo-path }}
+      run: |
+        set -euo pipefail
+        args=(--memo "$CELESTA_MEMO")
+        if [ -n "$CELESTA_PR_NUMBER" ]; then args+=(--pr "$CELESTA_PR_NUMBER"); fi
+        python -m celesta.github_comment "${args[@]}"
