@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `seed`, `thresholds`), with `GateConfig.from_yaml()`. `celesta gate` now validates its config
   with it. The JSON Schema is published at `docs/schemas/celesta-gate.schema.json` for editor
   completion, a test keeps it in sync, and `docs/gate-config.md` documents every key.
+- pytest plugin (`celesta.pytest_plugin`, registered automatically through the `pytest11`
+  entry point): `assert_ship(decision)` fails a test with the failed checks and the decision
+  memo unless the verdict is `SHIP`; the `celesta_gate` fixture runs the gate with the
+  thresholds, release name and seed of a `celesta.yml` given by `--celesta-gate PATH` or the
+  `celesta_gate` ini key (defaults otherwise). A missing or invalid config is a pytest usage
+  error. Documented in `docs/api/pytest_plugin.md`.
 - Ship-gate playground (`playground/`): a static page that runs the promotion gate and judge calibration in the browser, with four synthetic scenarios, a bootstrap chart, a copyable decision memo and share links. A CI job checks its verdicts against the Python package. `netlify.toml` publishes it.
 - `examples/calibration_noisy_judge.py`: judge calibration demo on the public `noisy_judge_v1`
   set. Reports raw agreement, Cohen's kappa, ECE and false-pass/false-fail rates with row-level
