@@ -169,6 +169,10 @@ celesta gate celesta.yml baseline.jsonl candidate.jsonl --markdown memo.md --jso
 See the [command-line docs](docs/cli.md) for the config and result-file formats, and
 [`examples/gate/`](examples/gate/) for a runnable synthetic example.
 
+The same gate runs inside pytest: installing celesta registers a plugin with a `celesta_gate`
+fixture and `assert_ship()`, configured by `pytest --celesta-gate celesta.yml`. See the
+[pytest plugin docs](docs/api/pytest_plugin.md).
+
 ## Development
 
 ```bash
