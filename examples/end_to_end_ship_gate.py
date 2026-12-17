@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import zlib
 from collections.abc import Callable
+from typing import NamedTuple
 
 import numpy as np
 
@@ -21,6 +22,7 @@ from celesta import (
     MockJudgeBackend,
     ModelCandidate,
     PolicyEngine,
+    PolicyReport,
     PolicySet,
     PromotionGate,
     Rubric,
@@ -98,10 +100,21 @@ def noisy_judge(mean: float, spread: float, *, seed: int = 0) -> Callable[[str, 
     return _grade
 
 
-def build_decision() -> tuple[GateDecision, list[EvalResult]]:
-    """Run rubric, policy, calibration and promotion-gate steps on synthetic data.
+class EvalRun(NamedTuple):
+    """Everything the example's eval run produces before the promotion gate decides."""
 
-    Returns the gate decision and the candidate's per-sample rubric results.
+    baseline: list[EvalResult]
+    candidate: list[EvalResult]
+    candidate_latencies_ms: list[float]
+    candidate_costs_usd: list[float]
+    policy_reports: list[PolicyReport]
+    calibration_pairs: list[CalibrationPair]
+
+
+def build_eval_run() -> EvalRun:
+    """Run the rubric, policy and calibration steps on synthetic data.
+
+    ``ci/dogfood-gate`` exports this run to result files and gates it with ``celesta gate``.
     """
     rubric = Rubric(
         name="ticket-summary-agent",
@@ -195,8 +208,25 @@ def build_decision() -> tuple[GateDecision, list[EvalResult]]:
                 slice_name="billing" if i < 12 else "edge_case",
             )
         )
-    cal_report = JudgeCalibrator(pass_threshold=0.75).evaluate(cal_pairs)
+    return EvalRun(
+        baseline=base_results,
+        candidate=cand_results,
+        candidate_latencies_ms=[
+            s.trace.diagnose().critical_path_ms for s in cand_samples if s.trace
+        ],
+        candidate_costs_usd=[s.trace.diagnose().total_cost_usd for s in cand_samples if s.trace],
+        policy_reports=policy_reports,
+        calibration_pairs=cal_pairs,
+    )
 
+
+def build_decision() -> tuple[GateDecision, list[EvalResult]]:
+    """Run rubric, policy, calibration and promotion-gate steps on synthetic data.
+
+    Returns the gate decision and the candidate's per-sample rubric results.
+    """
+    run = build_eval_run()
+    cal_report = JudgeCalibrator(pass_threshold=0.75).evaluate(run.calibration_pairs)
     gate = PromotionGate(
         GateThresholds(
             min_pass_rate=0.85,
@@ -207,16 +237,14 @@ def build_decision() -> tuple[GateDecision, list[EvalResult]]:
     )
     decision = gate.evaluate(
         "ticket-summarizer-v2.1",
-        base_results,
-        cand_results,
-        policy_reports=policy_reports,
+        run.baseline,
+        run.candidate,
+        policy_reports=run.policy_reports,
         calibration=cal_report,
-        candidate_latencies_ms=[
-            s.trace.diagnose().critical_path_ms for s in cand_samples if s.trace
-        ],
-        candidate_costs_usd=[s.trace.diagnose().total_cost_usd for s in cand_samples if s.trace],
+        candidate_latencies_ms=run.candidate_latencies_ms,
+        candidate_costs_usd=run.candidate_costs_usd,
     )
-    return decision, cand_results
+    return decision, run.candidate
 
 
 def main() -> None:
