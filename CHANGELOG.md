@@ -23,6 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fails the step unless the verdict is `SHIP` (`fail-on-hold: false` makes it warn instead).
   Outputs `verdict`, `exit-code`, `memo-path` and `json-path`. Documented in
   `docs/github-action.md`.
+- Dogfood gate: a `Dogfood gate` CI workflow runs celesta's own action (`uses: ./`) on the
+  end-to-end example agent. `examples/dogfood/export_results.py` writes the example's eval run
+  as `celesta gate` inputs (baseline, candidate with latency and cost, calibration pairs), and
+  `examples/dogfood/celesta.yml` mirrors the example's thresholds. The real run must `SHIP`; a
+  negative control with baseline and candidate swapped must not. The example now exposes
+  `build_eval_run()` so the in-process and CLI paths share one eval run.
 - Ship-gate playground (`playground/`): a static page that runs the promotion gate and judge calibration in the browser, with four synthetic scenarios, a bootstrap chart, a copyable decision memo and share links. A CI job checks its verdicts against the Python package. `netlify.toml` publishes it.
 - `examples/calibration_noisy_judge.py`: judge calibration demo on the public `noisy_judge_v1`
   set. Reports raw agreement, Cohen's kappa, ECE and false-pass/false-fail rates with row-level

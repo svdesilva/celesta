@@ -57,3 +57,26 @@ The config and result files use the same formats as the CLI: see the
   step fails, so later steps with `if: always()` can read `verdict` and `memo-path`.
 - Inputs reach the shell only through environment variables, never by expression
   interpolation inside the script, so a crafted file name cannot inject commands.
+
+## Dogfooding
+
+celesta gates itself with this action. The `Dogfood gate` workflow
+(`.github/workflows/dogfood-gate.yml`) runs on every push and pull request to `main`:
+
+1. `examples/dogfood/export_results.py` runs the eval from the
+   [end-to-end example](examples.md) and writes `baseline.jsonl`, `candidate.jsonl` (with
+   latency and cost per sample) and `calibration.json`.
+2. The action, used as `uses: ./`, gates them with `examples/dogfood/celesta.yml`, whose
+   thresholds mirror the example's `PromotionGate`. The verdict must be `SHIP`.
+3. A negative control runs the action again with baseline and candidate swapped and
+   `fail-on-hold: "false"`; the job fails if that run ships, so a gate that passes everything
+   cannot go unnoticed.
+
+The memo matches the example's in-process memo check for check, except
+`policy_guardrails`: result files carry no traces, so the CLI has no policy reports to audit.
+
+```bash
+python examples/dogfood/export_results.py out/
+celesta gate examples/dogfood/celesta.yml out/baseline.jsonl out/candidate.jsonl \
+  --calibration out/calibration.json
+```
