@@ -40,6 +40,9 @@ stored in the repository.
 
 1. Bump the version in both `pyproject.toml` and `src/celesta/__init__.py`, and move the
    `Unreleased` CHANGELOG entries under the new version.
+   In the same PR, archive the dogfood gate's decision memo for the new version with
+   `python examples/dogfood/archive_decision.py` (it writes `docs/decisions/vX.Y.Z.md` and
+   `.json` and regenerates the index). A HOLD is archived as a HOLD.
 2. Merge that change to `main`, then tag it and push the tag:
 
    ```bash

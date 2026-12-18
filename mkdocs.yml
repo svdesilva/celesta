@@ -78,5 +78,6 @@ nav:
       - "ADR 0001: Separate scoring from deciding": adr/0001-separate-scoring-from-deciding.md
   - Releases:
       - "0.2.0": releases/v0.2.0.md
+      - Release decisions: decisions/index.md
   - Benchmarks: benchmarks.md
   - Examples: examples.md
