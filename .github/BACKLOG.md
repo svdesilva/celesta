@@ -46,7 +46,7 @@ Item numbers are stable IDs, not order: work follows the order of the list.
 - [ ] 19 `feat/action-pr-comment`: action option to post/update a single PR comment with the memo
 - [ ] 20 `feat/pytest-plugin`: pytest plugin with `assert_ship(gate)` and a `--celesta-gate` flag
 - [x] 21 `ci/dogfood-gate`: run celesta Gate on celesta's own example agent in CI
-- [ ] 22 `docs/decisions-archive`: write each release's memo into `docs/decisions/`
+- [x] 22 `docs/decisions-archive`: write each release's memo into `docs/decisions/`
 - [ ] 23 `docs/gate-guide`: guide page for adopting the action in another repo
 - [ ] 24 `release/v0.3.0`
 
