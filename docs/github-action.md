@@ -2,7 +2,8 @@
 
 The repository root holds a composite action, `svdesilva/celesta`, that installs celesta,
 runs [`celesta gate`](cli.md#celesta-gate) and appends the decision memo to the job summary.
-The step fails unless the verdict is `SHIP`, so it can block a merge on its own.
+The step fails unless the verdict is `SHIP`, so it can block a merge on its own. For a
+step-by-step rollout in another repository, see [Adopting the Gate](gate-guide.md).
 
 ```yaml
 jobs:
