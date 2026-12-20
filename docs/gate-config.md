@@ -37,6 +37,8 @@ thresholds:
 | `max_mean_cost_usd` | number ≥ 0 or `null` | `null` | `mean_cost_budget`, when candidate rows carry `cost_usd`. |
 | `require_calibrated_judge` | boolean | `true` | Whether a failing `judge_calibration` check blocks or only warns. |
 | `max_policy_denies` | integer ≥ 0 | `0` | `policy_guardrails` (Python API only for now). |
+| `min_power` | number in (0, 1) or `null` | `0.8` | `sample_size`: power the eval set needs against a `max_regression`-sized drop. `null` disables the check. |
+| `require_adequate_sample` | boolean | `false` | Whether a failing `sample_size` check blocks or only warns. |
 | `correct_pass_rate_for_judge` | boolean | `false` | `rubric_pass_rate` uses the judge-corrected pass rate when `--calibration` is given. |
 
 How each check decides, and how the verdict follows from the checks, is in the

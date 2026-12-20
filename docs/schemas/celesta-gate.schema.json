@@ -74,6 +74,27 @@
           "title": "Max Policy Denies",
           "type": "integer"
         },
+        "min_power": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 1.0,
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 0.8,
+          "description": "Power the eval set should have to detect a max_regression-sized drop; drives the sample_size check. null disables it.",
+          "title": "Min Power"
+        },
+        "require_adequate_sample": {
+          "default": false,
+          "description": "If true, a failing sample_size check blocks; if false, it only warns.",
+          "title": "Require Adequate Sample",
+          "type": "boolean"
+        },
         "correct_pass_rate_for_judge": {
           "default": false,
           "description": "If true and a calibration report is given, rubric_pass_rate uses the judge-corrected pass rate instead of the observed one.",
