@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Typed public API freeze: `celesta.__all__` is the stable surface, pinned by
+  `tests/test_public_api.py` (names, `Literal` values, docstrings, fully annotated signatures,
+  `py.typed`). Every submodule now declares `__all__`. New `docs/public-api.md` page lists what
+  is stable, what is provisional and how the API changes.
+- Re-exported from `celesta`: the `CriterionScorer` protocol and the `Verdict`, `SPRTStatus`,
+  `DecisionAction`, `SpanKind` and `SpanStatus` `Literal` aliases.
 - Ship-gate playground (`playground/`): a static page that runs the promotion gate and judge calibration in the browser, with four synthetic scenarios, a bootstrap chart, a copyable decision memo and share links. A CI job checks its verdicts against the Python package. `netlify.toml` publishes it.
 - `examples/calibration_noisy_judge.py`: judge calibration demo on the public `noisy_judge_v1`
   set. Reports raw agreement, Cohen's kappa, ECE and false-pass/false-fail rates with row-level
