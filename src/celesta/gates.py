@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from statistics import NormalDist
 from typing import Any, Literal
@@ -258,6 +258,17 @@ class GateThresholds(BaseModel):
         default=False,
         description="If true, a failing sample_size check blocks; if false, it only warns.",
     )
+    max_segment_regression: float = Field(
+        default=0.05,
+        gt=0.0,
+        description=(
+            "segment_non_regression: a segment fails when its Bonferroni-adjusted CI is "
+            "entirely below 0 and its mean delta is below -this."
+        ),
+    )
+    min_segment_size: int = Field(
+        default=20, ge=2, description="Segments with fewer paired samples are reported, not judged."
+    )
     correct_pass_rate_for_judge: bool = Field(
         default=False,
         description=(
@@ -300,6 +311,21 @@ class GateConfig(BaseModel):
         return cls.model_validate({} if raw is None else raw)
 
 
+class SegmentResult(BaseModel):
+    """Candidate-vs-baseline comparison within one segment of the eval set."""
+
+    segment: str
+    sample_count: int
+    baseline_mean: float | None = None
+    candidate_mean: float | None = None
+    mean_delta: float | None = None
+    ci_low: float | None = None
+    ci_high: float | None = None
+    alpha: float | None = None
+    judged: bool
+    regressed: bool = False
+
+
 class GateDecision(BaseModel):
     """Complete release recommendation and evidence packet."""
 
@@ -312,6 +338,7 @@ class GateDecision(BaseModel):
     judge_corrected_pass_rate: float | None = None
     sample_count: int | None = None
     required_sample_size: int | None = None
+    segments: list[SegmentResult] = Field(default_factory=list)
     rollback_triggers: list[str] = Field(default_factory=list)
 
     def to_markdown(self) -> str:
@@ -354,6 +381,27 @@ class GateDecision(BaseModel):
             status = "PASS" if chk.passed else "FAIL"
             lines.append(f"| `{chk.name}` | {status} | {chk.severity} | {chk.detail} |")
 
+        if self.segments:
+            lines.extend(
+                [
+                    "",
+                    "## Segments",
+                    "",
+                    "| Segment | Samples | Delta | Adjusted CI | Status |",
+                    "|---|---:|---:|---|---|",
+                ]
+            )
+            for seg in self.segments:
+                if not seg.judged or seg.mean_delta is None:
+                    lines.append(f"| `{seg.segment}` | {seg.sample_count} | | | too small |")
+                    continue
+                ci_level = 1.0 - (seg.alpha or 0.0)
+                status = "REGRESSED" if seg.regressed else "ok"
+                lines.append(
+                    f"| `{seg.segment}` | {seg.sample_count} | `{seg.mean_delta:+.4f}` | "
+                    f"{ci_level:.1%} `[{seg.ci_low:+.4f}, {seg.ci_high:+.4f}]` | {status} |"
+                )
+
         if self.rollback_triggers:
             lines.extend(["", "## Rollback Posture & Triggers", ""])
             for trig in self.rollback_triggers:
@@ -393,6 +441,61 @@ class PromotionGate:
         z = normal.inv_cdf(1.0 - alpha / 2.0) + normal.inv_cdf(power)
         return max(2, math.ceil((z * delta_std / margin) ** 2))
 
+    def _compare_segments(
+        self,
+        baseline_results: Sequence[EvalResult],
+        candidate_results: Sequence[EvalResult],
+        segments: Mapping[str, str],
+        *,
+        alpha: float,
+        seed: int,
+    ) -> list[SegmentResult]:
+        """Paired bootstrap per segment, with a Bonferroni-adjusted alpha."""
+        t = self.thresholds
+        base_by_id = {r.sample_id: r.overall_score for r in baseline_results}
+        cand_by_id = {r.sample_id: r.overall_score for r in candidate_results}
+        members: dict[str, list[str]] = {}
+        for sample_id, name in segments.items():
+            if sample_id in base_by_id and sample_id in cand_by_id:
+                members.setdefault(name, []).append(sample_id)
+        for name in set(segments.values()):
+            members.setdefault(name, [])
+
+        judged = [n for n, ids in members.items() if len(ids) >= t.min_segment_size]
+        seg_alpha = alpha / len(judged) if judged else alpha
+        # Enough resamples that each tail of the adjusted CI holds at least ~20 draws.
+        n_resamples = min(20000, max(2000, math.ceil(40.0 / seg_alpha)))
+
+        results: list[SegmentResult] = []
+        for name in sorted(members):
+            ids = sorted(members[name])
+            if name not in judged:
+                results.append(SegmentResult(segment=name, sample_count=len(ids), judged=False))
+                continue
+            boot = bootstrap_compare(
+                [base_by_id[i] for i in ids],
+                [cand_by_id[i] for i in ids],
+                n_resamples=n_resamples,
+                alpha=seg_alpha,
+                seed=seed,
+            )
+            regressed = boot.ci_high < 0.0 and boot.mean_delta < -t.max_segment_regression
+            results.append(
+                SegmentResult(
+                    segment=name,
+                    sample_count=len(ids),
+                    baseline_mean=boot.baseline_mean,
+                    candidate_mean=boot.candidate_mean,
+                    mean_delta=boot.mean_delta,
+                    ci_low=boot.ci_low,
+                    ci_high=boot.ci_high,
+                    alpha=round(seg_alpha, 6),
+                    judged=True,
+                    regressed=regressed,
+                )
+            )
+        return results
+
     def evaluate(
         self,
         release_name: str,
@@ -403,9 +506,15 @@ class PromotionGate:
         calibration: CalibrationReport | None = None,
         candidate_latencies_ms: Sequence[float] | None = None,
         candidate_costs_usd: Sequence[float] | None = None,
+        segments: Mapping[str, str] | None = None,
         seed: int = 42,
     ) -> GateDecision:
-        """Compute statistical non-regression, guardrail, and calibration checks."""
+        """Compute statistical non-regression, guardrail, and calibration checks.
+
+        ``segments`` maps ``sample_id`` to a segment name (a language, customer tier, task
+        type). When given, each segment with at least ``min_segment_size`` samples present
+        in both runs is compared on its own, pairing samples by ``sample_id``.
+        """
         if not baseline_results or not candidate_results:
             raise ValueError("Both baseline_results and candidate_results must be non-empty.")
 
@@ -500,6 +609,37 @@ class PromotionGate:
                 )
             )
 
+        # 2c. Per-segment non-regression, Bonferroni-adjusted across judged segments
+        segment_results: list[SegmentResult] = []
+        if segments is not None:
+            segment_results = self._compare_segments(
+                baseline_results, candidate_results, segments, alpha=boot.alpha, seed=seed
+            )
+            judged = [s for s in segment_results if s.judged]
+            regressed = [s for s in segment_results if s.regressed]
+            skipped = len(segment_results) - len(judged)
+            if regressed:
+                worst = ", ".join(
+                    f"{s.segment} ({s.mean_delta:+.3f}, CI [{s.ci_low:+.3f}, {s.ci_high:+.3f}])"
+                    for s in sorted(regressed, key=lambda s: s.mean_delta or 0.0)
+                )
+                summary = f"Regressed: {worst}."
+            else:
+                summary = "No segment regressed."
+            alpha_note = f" at alpha={boot.alpha / len(judged):.4f} each" if judged else ""
+            checks.append(
+                GateCheck(
+                    name="segment_non_regression",
+                    passed=not regressed,
+                    severity="blocker",
+                    detail=(
+                        f"{len(judged)} segment(s) judged{alpha_note} "
+                        f"(drop > {t.max_segment_regression:.3f} with CI below 0); "
+                        f"{skipped} too small (< {t.min_segment_size}). {summary}"
+                    ),
+                )
+            )
+
         # 3. Hard veto ceiling
         checks.append(
             GateCheck(
@@ -589,5 +729,6 @@ class PromotionGate:
             judge_corrected_pass_rate=corrected,
             sample_count=sample_count,
             required_sample_size=required_n,
+            segments=segment_results,
             rollback_triggers=rollback_triggers,
         )

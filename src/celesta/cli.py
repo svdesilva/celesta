@@ -104,6 +104,7 @@ class GateResultRecord(BaseModel):
     )
     latency_ms: float | None = Field(default=None, ge=0.0)
     cost_usd: float | None = Field(default=None, ge=0.0)
+    segment: str | None = Field(default=None, min_length=1)
 
 
 def load_gate_results(path: Path) -> list[GateResultRecord]:
@@ -190,6 +191,8 @@ def _cmd_gate(args: argparse.Namespace, console: Console) -> int:
             calibration = JudgeCalibrator(pass_threshold=pass_threshold).evaluate(pairs)
         latencies = [r.latency_ms for r in candidate if r.latency_ms is not None]
         costs = [r.cost_usd for r in candidate if r.cost_usd is not None]
+        segments = {r.sample_id: r.segment for r in candidate if r.segment is not None}
+        segments.update({r.sample_id: r.segment for r in baseline if r.segment is not None})
         decision = PromotionGate(config.thresholds).evaluate(
             args.release or config.release,
             _to_eval_results(baseline, pass_threshold),
@@ -197,6 +200,7 @@ def _cmd_gate(args: argparse.Namespace, console: Console) -> int:
             calibration=calibration,
             candidate_latencies_ms=latencies or None,
             candidate_costs_usd=costs or None,
+            segments=segments or None,
             seed=config.seed,
         )
     except (OSError, ValueError, ValidationError, yaml.YAMLError) as exc:

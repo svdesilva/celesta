@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `segment_non_regression` gate check: pass `segments` (sample_id to segment name) to
+  `PromotionGate.evaluate`, or a `segment` field on `celesta gate` result rows, and each
+  segment with at least `min_segment_size` paired samples gets its own paired bootstrap CI
+  at a Bonferroni-adjusted alpha. A segment whose CI is entirely below 0 and whose drop
+  exceeds `max_segment_regression` (default 0.05) holds the release, even when the overall
+  delta passes. New `SegmentResult` model, `GateDecision.segments` and a Segments table in
+  the memo.
 - `sample_size` gate check: says whether the eval set is large enough for the
   non-regression check to pass an equally good candidate with probability `min_power`
   (default 0.8) against a `max_regression`-sized drop, how many samples it needs, and the
