@@ -73,6 +73,12 @@
           "minimum": 0,
           "title": "Max Policy Denies",
           "type": "integer"
+        },
+        "correct_pass_rate_for_judge": {
+          "default": false,
+          "description": "If true and a calibration report is given, rubric_pass_rate uses the judge-corrected pass rate instead of the observed one.",
+          "title": "Correct Pass Rate For Judge",
+          "type": "boolean"
         }
       },
       "title": "GateThresholds",

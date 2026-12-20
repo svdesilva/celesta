@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Judge-corrected pass rate: `CalibrationReport.correct_pass_rate` estimates the true pass
+  rate from a judge-measured one using the judge's false-pass and false-fail rates
+  (Rogan-Gladen). `PromotionGate` reports it in the memo and `GateDecision` whenever a
+  calibration report is given, and gates on it with
+  `GateThresholds(correct_pass_rate_for_judge=True)` (also a `celesta.yml` key).
 - `celesta gate CONFIG BASELINE CANDIDATE`: runs the promotion gate on per-sample result files
   (JSONL or a JSON array) with a YAML gate config, and writes the decision memo as Markdown
   (`--markdown`) and/or JSON (`--json`, `-` for stdout). Candidate rows are paired with
