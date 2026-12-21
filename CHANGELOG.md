@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exits 1, listing each changed, missing or new metric, if the results drift from the committed
   `results.json` (absolute tolerance `1e-5`, configurable with `--tolerance`). A new
   `benchmarks` CI job runs it, plus `build_noisy_dataset.py --check`, on every push and PR.
+- `benchmarks/trace_bench.py`: wall-clock benchmark of `TraceGraph` construction and each
+  diagnostic on three deterministic 10,000-span trace shapes (long agent loop, wide fan-out,
+  4-ary tree), plus a probe for the deepest chain `diagnose()` handles. A full `diagnose()`
+  takes about 25–35 ms per 10k-span trace; numbers and the known depth limit (about 496 nested
+  spans, from recursion) are in `docs/benchmarks.md`.
 
 ### Changed
 - `benchmarks/run_benchmarks.py` imports matplotlib lazily with the headless `Agg` backend and
