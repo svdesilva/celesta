@@ -234,3 +234,11 @@ textarea { width: 100%; border: 1px solid var(--rule); background: var(--card); 
 
 footer { color: var(--muted); font-size: 13px; padding-top: 24px; padding-bottom: 48px; border-top: 1px solid var(--rule); }
 footer p { margin: 0 0 6px; max-width: 90ch; }
+
+/* Wide screens: the steps sit beside the headline, so the verdict comes up sooner. */
+@media (min-width: 1180px) {
+  .hero { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); gap: 56px; align-items: end; padding-top: 56px; }
+  .hero .intro { padding-top: 0; }
+  .hero .steps { grid-template-columns: minmax(0, 1fr); margin: 0; }
+  .scenarios { padding-top: 40px; }
+}
