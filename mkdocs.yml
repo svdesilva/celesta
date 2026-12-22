@@ -79,4 +79,5 @@ nav:
       - blog/index.md
       - Why ship gates need statistics: blog/why-ship-gates-need-statistics.md
   - Benchmarks: benchmarks.md
+  - Playground: https://celesta-studio.netlify.app/
   - Examples: examples.md

@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   about 30%. Its code blocks run in CI. New `Blog` section in the docs navigation.
 
 ### Changed
+- The live playground at https://celesta-studio.netlify.app/ is linked from the README, the docs home page, the docs
+  navigation and the launch post, and the page declares it as its canonical address.
 - Ship-gate playground redesign: warm editorial look (self-hosted Fraunces and Geist, no
   third-party font requests), a three-step "how it works" strip, a verdict tile coloured by the
   decision with key numbers (change, 95% interval, pass rate, cases), a "what would change
