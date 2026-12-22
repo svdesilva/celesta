@@ -307,17 +307,16 @@ body[data-verdict="rollback"] { --edge: var(--rollback); }
 .thresholds input[type="checkbox"] { accent-color: var(--ember-1); width: 16px; height: 16px; }
 
 /* Modals */
-.modal { width: min(560px, calc(100vw - 24px)); max-height: min(88vh, 900px); padding: 0; border: 1px solid var(--rule); border-radius: 26px; background: var(--card); color: var(--ink); box-shadow: var(--clay), 0 40px 120px -30px rgba(0, 0, 0, 0.6); overflow: hidden; }
+/* Every window is the same size; long content scrolls inside the body. */
+.modal { width: min(720px, calc(100vw - 24px)); height: min(680px, calc(100dvh - 48px)); max-height: none; padding: 0; border: 1px solid var(--rule); border-radius: 26px; background: var(--card); color: var(--ink); box-shadow: var(--clay), 0 40px 120px -30px rgba(0, 0, 0, 0.6); overflow: hidden; }
 .modal[open] { display: flex; flex-direction: column; animation: rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.wide-modal { width: min(760px, calc(100vw - 24px)); }
-.small-modal { width: min(420px, calc(100vw - 24px)); }
 .modal::backdrop { background: var(--scrim); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 @keyframes rise { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 24px 12px; margin: 0; }
 .modal-head h2 { margin: 0; font-family: var(--serif); font-size: 26px; font-weight: 500; letter-spacing: -0.015em; }
 .x { width: 34px; height: 34px; border-radius: 11px; border: 1px solid var(--rule); background: var(--field); color: var(--ink-2); cursor: pointer; }
 .x:hover { color: var(--ink); }
-.modal-body { padding: 4px 24px 20px; overflow: auto; }
+.modal-body { flex: 1; min-height: 0; padding: 4px 24px 20px; overflow: auto; }
 .modal-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 24px 20px; border-top: 1px solid var(--rule); background: var(--card-2); }
 @media (max-width: 560px) { .modal-head, .modal-body, .modal-foot { padding-left: 16px; padding-right: 16px; } }
 .drop { border: 1.5px dashed var(--muted); border-radius: 18px; padding: 18px; text-align: center; background: var(--field); transition: border-color 0.15s, background 0.15s; }
