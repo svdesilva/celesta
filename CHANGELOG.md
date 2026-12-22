@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `results.json` (absolute tolerance `1e-5`, configurable with `--tolerance`). A new
   `benchmarks` CI job runs it, plus `build_noisy_dataset.py --check`, on every push and PR.
 
+- `docs/blog/why-ship-gates-need-statistics.md`: launch write-up on why release gates need
+  statistics. Simulations show a "mean went up" rule shipping a 4-point regression 20.5% of
+  the time on 25 tasks (the bootstrap gate: 1%), SPRT stopping a regressed canary after ~14
+  requests instead of 200, and the `noisy_judge_v1` judge shrinking every true regression by
+  about 30%. Its code blocks run in CI. New `Blog` section in the docs navigation.
+
 ### Changed
 - `benchmarks/run_benchmarks.py` imports matplotlib lazily with the headless `Agg` backend and
   takes an output directory for its plots.
