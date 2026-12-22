@@ -1,30 +1,65 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ship gate · celesta</title>
-<meta name="description" content="Should this agent change ship? Paste paired eval scores and get a ship, hold or roll back decision with the statistics behind it. Runs in your browser.">
-<meta property="og:title" content="Should this agent change ship?">
-<meta property="og:description" content="A ship gate for AI agents: paired eval scores in, a ship, hold or roll back decision and memo out. Your data stays in your browser.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23142030%22/%3E%3Cpath d=%22M9 17l5 5 9-11%22 stroke=%22%235fd19b%22 stroke-width=%223.5%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E">
+<meta name="description" content="Should this AI change ship? Paste paired eval scores and get a ship, hold or roll back decision with the bootstrap interval, every check, per-slice results and a decision memo. Runs entirely in your browser.">
+<meta name="theme-color" content="#15120f">
+<meta name="color-scheme" content="dark light">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Should this AI change ship?">
+<meta property="og:description" content="A statistical ship gate for AI agents: paired eval scores in, a ship, hold or roll back decision and memo out. Your data never leaves your browser.">
+<meta name="twitter:card" content="summary">
+<link rel="preload" href="fonts/fraunces-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%231a1612%22/%3E%3Cpath d=%22M9 17l5 5 9-11%22 stroke=%22%23ff7a45%22 stroke-width=%223.5%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E">
+<script>
+  // Apply the saved theme before first paint (dark unless the visitor chose light).
+  try { const t = localStorage.getItem("celesta-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
+</script>
 <link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"celesta ship gate","applicationCategory":"DeveloperApplication","operatingSystem":"Any (runs in the browser)","offers":{"@type":"Offer","price":"0"},"description":"Statistical ship, hold or roll back decisions for AI agent changes from paired eval scores.","url":"https://github.com/svdesilva/celesta/tree/main/playground"}
+</script>
 </head>
-<body>
+<body data-verdict="pending">
+<a class="skip" href="#result">Skip to the result</a>
+<div class="grain" aria-hidden="true"></div>
+
 <header class="top">
-  <a class="brand" href="https://github.com/svdesilva/celesta">celesta</a>
+  <a class="brand" href="https://github.com/svdesilva/celesta"><span class="mark" aria-hidden="true"></span>celesta</a>
   <span class="crumb">Ship gate</span>
-  <a class="gh" href="https://github.com/svdesilva/celesta">Source on GitHub</a>
+  <nav class="links" aria-label="celesta">
+    <button type="button" class="link-btn" data-open="how-dialog">How it works</button>
+    <a href="https://svdesilva.github.io/celesta/">Docs</a>
+    <a href="https://github.com/svdesilva/celesta">GitHub</a>
+    <button type="button" class="icon-btn" data-open="keys-dialog" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"><span aria-hidden="true">⌘</span></button>
+    <button type="button" class="theme" id="theme" aria-label="Switch to light mode" title="Light or dark (T)">
+      <span class="sun" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg></span>
+      <span class="moon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/></svg></span>
+    </button>
+  </nav>
 </header>
 
 <main>
-  <section class="intro">
-    <h1>Should this agent change ship?</h1>
-    <p>Give it eval scores for what is live and for the change you want to ship, case by case. It checks quality, pass rate, hard failures, judge agreement, latency and cost, then writes the decision memo. Nothing leaves your browser.</p>
-  </section>
+  <div class="hero">
+    <section class="intro">
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Statistical release gate for AI agents</p>
+      <h1>Should this change <em>ship?</em></h1>
+      <p class="lede">Bring eval scores for what is live and for your change, case by case. Get a verdict you can defend: the true change in quality with a 95% interval, every release check, which slices and cases moved, and a memo ready for review. Nothing leaves your browser.</p>
+      <div class="cta">
+        <button type="button" class="btn primary" data-open="import-dialog">Import your scores <kbd>I</kbd></button>
+        <button type="button" class="btn" data-open="how-dialog">How it works</button>
+      </div>
+    </section>
+
+    <ol class="steps" aria-label="How it works">
+      <li><span class="n">1</span><span><strong>Bring your scores.</strong> Pick an example, or import a CSV with a score per test case for what is live and for your change. Any column names; you map them.</span></li>
+      <li><span class="n">2</span><span><strong>Read the verdict.</strong> Ship, hold or roll back, why, what would change it, and which slices and cases drove it.</span></li>
+      <li><span class="n">3</span><span><strong>Hand it on.</strong> Copy the memo into your pull request, export JSON for CI, or share a link with the data inside it.</span></li>
+    </ol>
+  </div>
 
   <nav class="scenarios" aria-label="Examples">
     <span class="nav-label">Try an example</span>
@@ -32,67 +67,183 @@
   </nav>
 
   <div class="layout">
-    <section class="result" aria-live="polite" aria-labelledby="verdict">
-      <div class="verdict-row">
+    <section class="result card spot" id="result" aria-live="polite" aria-labelledby="verdict" tabindex="-1">
+      <div class="verdict-tile" id="tile">
+        <div class="tile-head">
+          <p class="kicker">Verdict · <span id="release-name">candidate</span></p>
+          <p class="source" id="source"></p>
+        </div>
         <p class="verdict" id="verdict">…</p>
         <p class="why" id="why">Loading the example.</p>
+        <p class="next" id="next" hidden></p>
+        <dl class="stats" id="stats"></dl>
       </div>
 
       <figure class="chart" id="chart-fig">
         <figcaption>
           <strong>Where the true change in quality could be</strong>
-          <span>Each bar counts resamples of your cases. The shaded band is the 95% interval. To ship, it has to stay right of the floor.</span>
+          <span>Each bar counts bootstrap resamples of your cases. The shaded band is the 95% interval; to ship, it has to stay right of the dashed floor. Hover a bar for its share.</span>
         </figcaption>
         <div class="chart-box"><svg id="chart" role="img"></svg><div class="tip" id="tip" hidden></div></div>
       </figure>
 
-      <h2 class="h">Checks</h2>
-      <ul class="checks" id="checks"></ul>
-
-      <div class="memo-head">
-        <h2 class="h">Decision memo</h2>
-        <div class="actions">
-          <button type="button" id="copy">Copy memo</button>
-          <button type="button" id="download">Download .md</button>
-          <button type="button" id="share">Copy share link</button>
+      <section class="block" aria-labelledby="sens-h">
+        <div class="block-head">
+          <h2 class="h" id="sens-h">How sure is it?</h2>
+          <p class="sub">The same data, judged with different floors. If the verdict flips near your margin, the decision is fragile.</p>
         </div>
-      </div>
-      <pre class="memo" id="memo"></pre>
+        <div class="sens" id="sens"></div>
+      </section>
+
+      <section class="block" aria-labelledby="checks-h">
+        <h2 class="h" id="checks-h">Checks</h2>
+        <ul class="checks" id="checks"></ul>
+      </section>
+
+      <section class="block" id="slices-block" aria-labelledby="slices-h" hidden>
+        <div class="block-head">
+          <h2 class="h" id="slices-h">By slice</h2>
+          <p class="sub">Each slice gets its own paired interval. <strong>Worse</strong>: clearly below what is live. <strong>Below floor</strong>: the observed drop is bigger than you accept. <strong>Unclear</strong>: too few cases in that slice to rule a drop out. With several slices one can look worse by chance, so these inform the decision rather than block it.</p>
+        </div>
+        <div class="slices" id="slices"></div>
+      </section>
+
+      <section class="block" aria-labelledby="movers-h">
+        <div class="block-head row">
+          <h2 class="h" id="movers-h">Cases that moved most</h2>
+          <div class="seg" role="group" aria-label="Show">
+            <button type="button" class="seg-btn" data-movers="worst" aria-pressed="true">Got worse</button>
+            <button type="button" class="seg-btn" data-movers="best" aria-pressed="false">Got better</button>
+          </div>
+        </div>
+        <ol class="movers" id="movers"></ol>
+      </section>
+
+      <section class="block" aria-labelledby="memo-h">
+        <div class="memo-head">
+          <h2 class="h" id="memo-h">Hand it on</h2>
+          <div class="seg" role="group" aria-label="Format">
+            <button type="button" class="seg-btn" data-format="md" aria-pressed="true">Memo</button>
+            <button type="button" class="seg-btn" data-format="json" aria-pressed="false">JSON</button>
+          </div>
+        </div>
+        <pre class="memo" id="memo" tabindex="0" aria-label="Decision output"></pre>
+        <div class="actions">
+          <button type="button" class="btn small" id="copy">Copy <kbd>C</kbd></button>
+          <button type="button" class="btn small" id="download">Download</button>
+          <button type="button" class="btn small" id="share">Copy share link <kbd>S</kbd></button>
+        </div>
+      </section>
     </section>
 
-    <aside class="evidence" aria-labelledby="ev-h">
+    <aside class="evidence card spot" aria-labelledby="ev-h">
       <h2 class="h" id="ev-h">Evidence</h2>
       <p class="data-line" id="data-line"></p>
+      <button type="button" class="btn wide" data-open="import-dialog">Import your scores</button>
 
-      <details id="data-box">
-        <summary>Use your own scores</summary>
-        <p class="hint">One row per test case. Required: <code>baseline_score</code> and <code>candidate_score</code>, from 0 to 1. Optional: <code>case_id</code>, <code>candidate_passed</code>, <code>candidate_veto</code>, <code>latency_ms</code>, <code>cost_usd</code>.</p>
-        <label class="file">Upload a CSV <input type="file" id="file" accept=".csv,text/csv"></label>
-        <textarea id="csv" spellcheck="false" rows="8" aria-label="Eval scores as CSV"></textarea>
-        <p class="hint">Judge check, optional: paste human and LLM-judge scores for the same answers, with <code>human_score</code>, <code>judge_score</code> and optionally <code>judge_confidence</code>.</p>
-        <label class="file">Upload judge scores <input type="file" id="cal-file" accept=".csv,text/csv"></label>
-        <textarea id="cal" spellcheck="false" rows="4" aria-label="Judge calibration scores as CSV"></textarea>
-        <button type="button" id="run" class="primary">Run the gate</button>
-        <p class="error" id="error" role="alert" hidden></p>
-      </details>
-
-      <h3 class="h3">Thresholds</h3>
+      <div class="th-head">
+        <h3 class="h3">Thresholds</h3>
+        <button type="button" class="link" id="reset">Reset</button>
+      </div>
+      <div class="seg presets" role="group" aria-label="Presets">
+        <button type="button" class="seg-btn" data-preset="strict" aria-pressed="false" title="Floor 0.01, pass rate 90%">Strict</button>
+        <button type="button" class="seg-btn" data-preset="balanced" aria-pressed="true" title="Floor 0.02, pass rate 80% (celesta defaults)">Balanced</button>
+        <button type="button" class="seg-btn" data-preset="lenient" aria-pressed="false" title="Floor 0.05, pass rate 70%">Lenient</button>
+      </div>
       <form id="thresholds" class="thresholds">
-        <label><span>An answer passes at</span><input type="number" name="passThreshold" step="0.05" min="0" max="1"></label>
-        <label><span>Minimum pass rate</span><input type="number" name="minPassRate" step="0.05" min="0" max="1"></label>
-        <label><span>Largest regression you accept</span><input type="number" name="maxRegression" step="0.005" min="0" max="1"></label>
-        <label><span>Hard failures allowed</span><input type="number" name="maxVetoRate" step="0.01" min="0" max="1"></label>
-        <label><span>p95 latency budget, ms</span><input type="number" name="maxP95LatencyMs" step="100" min="0" placeholder="none"></label>
-        <label><span>Cost budget per task, $</span><input type="number" name="maxMeanCostUsd" step="0.001" min="0" placeholder="none"></label>
-        <label class="check"><input type="checkbox" name="requireCalibratedJudge"><span>Block on an untrustworthy judge</span></label>
+        <label title="A case passes when the candidate's score is at least this, and it has no hard failure."><span>Score that counts as a pass</span><input type="number" name="passThreshold" step="0.05" min="0" max="1"></label>
+        <label title="Share of cases that must pass, from 0 to 1."><span>Minimum pass rate (0–1)</span><input type="number" name="minPassRate" step="0.05" min="0" max="1"></label>
+        <label title="The candidate may score at most this much lower than what is live, on a 0–1 scale, at the low end of the 95% interval."><span>Largest drop in quality you accept</span><input type="number" name="maxRegression" step="0.005" min="0" max="1"></label>
+        <label title="Share of cases that may hit a hard veto, from 0 to 1. 0 means none."><span>Share of hard failures allowed (0–1)</span><input type="number" name="maxVetoRate" step="0.01" min="0" max="1"></label>
+        <label title="Leave empty for no latency check."><span>p95 latency budget, ms</span><input type="number" name="maxP95LatencyMs" step="100" min="0" placeholder="none"></label>
+        <label title="Leave empty for no cost check."><span>Cost budget per task, $</span><input type="number" name="maxMeanCostUsd" step="0.001" min="0" placeholder="none"></label>
+        <label class="check" title="Only applies when you add judge-versus-human scores."><input type="checkbox" name="requireCalibratedJudge"><span>Block on an untrustworthy judge</span></label>
       </form>
     </aside>
   </div>
 </main>
 
 <footer>
-  The same gate as the <a href="https://github.com/svdesilva/celesta">celesta</a> Python package (<code>celesta.gates.PromotionGate</code>), checked against it on every example. Bootstrap intervals use 2,000 resamples, paired by case.
+  <p>The same gate as the <a href="https://github.com/svdesilva/celesta">celesta</a> Python package (<code>celesta.gates.PromotionGate</code>); CI checks the two agree on every example. Bootstrap intervals use 2,000 resamples, paired by case. <a href="https://svdesilva.github.io/celesta/statistics/">The statistics, in full</a>.</p>
+  <p>Example data is synthetic. Share links carry your data after the <code>#</code>, so it never reaches a server.</p>
 </footer>
+
+<!-- Import -->
+<dialog class="modal wide-modal" id="import-dialog" aria-labelledby="import-h">
+  <form method="dialog" class="modal-head">
+    <h2 id="import-h">Import your scores</h2>
+    <button class="x" aria-label="Close">✕</button>
+  </form>
+  <div class="modal-body">
+    <div class="drop" id="drop">
+      <p class="drop-title">Drop a CSV here, <label class="file-link">choose a file<input type="file" id="file" accept=".csv,text/csv" hidden></label>, or paste below.</p>
+      <p class="hint">One row per test case, scores from 0 to 1 (0–100 is detected). <a href="#" id="template">Download a template</a></p>
+    </div>
+    <label class="field-label" for="csv">Scores</label>
+    <textarea id="csv" spellcheck="false" rows="6" placeholder="case_id,slice,baseline_score,candidate_score&#10;t001,billing,0.82,0.86"></textarea>
+
+    <div class="mapping" id="mapping" hidden>
+      <p class="field-label">Columns <span class="hint-inline">We guessed; change any that are wrong.</span></p>
+      <div class="map-grid" id="map-grid"></div>
+    </div>
+    <div class="validation" id="validation" aria-live="polite"></div>
+    <div class="preview" id="preview"></div>
+
+    <details class="judge">
+      <summary>Add judge-versus-human scores <span class="hint-inline">optional</span></summary>
+      <p class="hint">Human and LLM-judge scores for the same answers: <code>human_score</code>, <code>judge_score</code>, optionally <code>judge_confidence</code>. The gate then checks whether the judge can be trusted.</p>
+      <label class="file-link">Choose a file<input type="file" id="cal-file" accept=".csv,text/csv" hidden></label>
+      <textarea id="cal" spellcheck="false" rows="3" aria-label="Judge calibration scores as CSV"></textarea>
+    </details>
+
+    <label class="field-label" for="name">Name this change</label>
+    <input class="text" id="name" type="text" placeholder="e.g. prompt v14" maxlength="80">
+  </div>
+  <div class="modal-foot">
+    <button type="button" class="btn" id="cancel-import">Cancel</button>
+    <button type="button" class="btn primary" id="run" disabled>Run the gate</button>
+  </div>
+</dialog>
+
+<!-- How it works -->
+<dialog class="modal" id="how-dialog" aria-labelledby="how-h">
+  <form method="dialog" class="modal-head">
+    <h2 id="how-h">How the gate decides</h2>
+    <button class="x" aria-label="Close">✕</button>
+  </form>
+  <div class="modal-body prose">
+    <ol class="how">
+      <li><strong>Pair the cases.</strong> Every test case has a score for what is live and one for the candidate, from the same eval. The gate works on the difference per case, so hard and easy cases cancel out.</li>
+      <li><strong>Resample.</strong> It draws 2,000 bootstrap resamples of those differences and takes the middle 95% of their means: the range the true change in quality plausibly sits in.</li>
+      <li><strong>Check quality against your floor.</strong> If the low end of that range is above minus your largest acceptable drop, quality passes. If the whole range is below zero, the candidate is clearly worse.</li>
+      <li><strong>Run the release checks.</strong> Pass rate, share of hard failures, and, when you give them, p95 latency, cost per task and whether the LLM judge agrees with humans (Cohen's κ, calibration error, false passes).</li>
+      <li><strong>Decide.</strong> Ship when no blocking check fails. Roll back when quality is clearly worse or more than 5% of answers hit a hard failure. Otherwise hold, with an estimate of how many more cases would settle it.</li>
+    </ol>
+    <p class="hint">Assumptions worth knowing: cases should be independent and representative, both runs must score the same cases in the same order, and below about 30 cases intervals run optimistic. <a href="https://svdesilva.github.io/celesta/statistics/">Full formulas and caveats</a>.</p>
+  </div>
+</dialog>
+
+<!-- Shortcuts -->
+<dialog class="modal small-modal" id="keys-dialog" aria-labelledby="keys-h">
+  <form method="dialog" class="modal-head">
+    <h2 id="keys-h">Keyboard shortcuts</h2>
+    <button class="x" aria-label="Close">✕</button>
+  </form>
+  <div class="modal-body">
+    <dl class="keys">
+      <div><dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>Load an example</dd></div>
+      <div><dt><kbd>I</kbd></dt><dd>Import your scores</dd></div>
+      <div><dt><kbd>C</kbd></dt><dd>Copy the memo or JSON</dd></div>
+      <div><dt><kbd>S</kbd></dt><dd>Copy a share link</dd></div>
+      <div><dt><kbd>J</kbd></dt><dd>Switch memo and JSON</dd></div>
+      <div><dt><kbd>T</kbd></dt><dd>Light or dark</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>This list</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Close a window</dd></div>
+    </dl>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>
