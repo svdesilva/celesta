@@ -202,5 +202,5 @@ idea behind celesta: separate scoring from deciding
 defensible.
 
 To try it without installing anything, paste two columns of scores into the
-[ship-gate playground](https://github.com/svdesilva/celesta/tree/main/playground). To use
+[ship-gate playground](https://celesta-studio.netlify.app/). To use
 it in code, start from the end-to-end example in [Examples](../examples.md).

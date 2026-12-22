@@ -15,6 +15,9 @@ flowchart LR
     G --> M[Decision Memo<br/>SHIP / HOLD / ROLLBACK]
 ```
 
+!!! tip "Try it without installing anything"
+    The [ship-gate playground](https://celesta-studio.netlify.app/) runs the same promotion gate in your browser: import paired eval scores and get a ship, hold or roll back verdict with the statistics behind it. Your data never leaves the page.
+
 ## Installation
 
 ```bash
