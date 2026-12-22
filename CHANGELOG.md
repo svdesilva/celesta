@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Ship-gate playground: the import, "how it works" and shortcut windows all open at one size
   (720 × 680 on desktop, nearly full screen on phones); long content scrolls inside.
+- Ship-gate playground: the three "how it works" cards are always the same height, side by
+  side or stacked, with their text centred.
 - The live playground at https://celesta-studio.netlify.app/ is linked from the README, the docs home page, the docs
   navigation and the launch post, and the page declares it as its canonical address.
 - Ship-gate playground redesign: warm editorial look (self-hosted Fraunces and Geist, no
