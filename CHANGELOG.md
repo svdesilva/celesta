@@ -27,6 +27,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tests), drag-and-drop CSV input, a CSV template, threshold reset and plainer threshold labels,
   links to the docs, and phone layout fixes. Checked with axe-core (no WCAG A/AA violations
   in light or dark mode). `netlify.toml` now skips builds when nothing the site serves changed.
+- Ship-gate playground is now a full app: dark by default with a remembered light/dark
+  toggle; an import window that maps any column names (`inferColumns`), rescales 0–100 scores,
+  lists bad rows and previews what the gate will read (`readCases`); per-slice paired
+  intervals with flags (`sliceBreakdown`); the cases that moved most (`topMovers`); a
+  verdict-by-floor sensitivity strip; Strict/Balanced/Lenient presets; JSON export
+  (`decisionJson`) beside the Markdown memo; "how the gate decides" and keyboard-shortcut
+  windows; toasts. Sample CSVs gain a `slice` column (verdicts unchanged). Lighthouse:
+  accessibility, best practices and SEO 100.
 - `benchmarks/run_benchmarks.py` imports matplotlib lazily with the headless `Agg` backend and
   takes an output directory for its plots.
 - `docs/statistics.md`: concepts page on the paired bootstrap CI, Wald's SPRT and ECE, with the
