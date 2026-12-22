@@ -1,4 +1,4 @@
-import { DEFAULT_THRESHOLDS, evaluateGate, memo, parseCsv, signed, summary, toCases, toPairs } from "./gate.js";
+import { DEFAULT_THRESHOLDS, evaluateGate, memo, moreCasesNeeded, parseCsv, signed, summary, toCases, toPairs } from "./gate.js";
 
 const $ = (id) => document.getElementById(id);
 const state = { scenario: null, csv: "", cal: "", name: "candidate", thresholds: { ...DEFAULT_THRESHOLDS }, decision: null };
@@ -20,11 +20,39 @@ async function init() {
     state.name = "your candidate";
     markChip();
     run();
+    // On one-column layouts the result is above the form: bring it into view.
+    if ($("error").hidden && innerWidth <= 960) $("result").scrollIntoView({ block: "start" });
+    if ($("error").hidden) $("result").focus({ preventScroll: true });
   });
   $("file").addEventListener("change", (e) => readFile(e.target.files[0], "csv"));
+  // Drop a CSV anywhere on the page: judge files (with human_score) go to the judge box.
+  addEventListener("dragover", (e) => {
+    e.preventDefault();
+    $("drop").classList.add("over");
+  });
+  addEventListener("dragleave", (e) => e.relatedTarget === null && $("drop").classList.remove("over"));
+  addEventListener("drop", async (e) => {
+    e.preventDefault();
+    $("drop").classList.remove("over");
+    for (const f of e.dataTransfer?.files ?? []) {
+      const text = await f.text();
+      $(/(^|,)\s*human_score\s*(,|$)/m.test(text.split("\n")[0]) ? "cal" : "csv").value = text;
+    }
+    openOwnData();
+  });
   $("cal-file").addEventListener("change", (e) => readFile(e.target.files[0], "cal"));
   $("thresholds").addEventListener("input", () => {
     readThresholds();
+    run();
+  });
+  $("own").addEventListener("click", openOwnData);
+  $("template").addEventListener("click", (e) => {
+    e.preventDefault();
+    downloadText(TEMPLATE, "ship-gate-template.csv", "text/csv");
+  });
+  $("reset").addEventListener("click", () => {
+    state.thresholds = defaultThresholds();
+    writeThresholds();
     run();
   });
   $("copy").addEventListener("click", () => copy(memo(state.decision, state.name), $("copy"), "Copied"));
@@ -42,17 +70,38 @@ async function loadScenario(key) {
   state.name = s.title.toLowerCase().replace(/^a |^an /, "");
   state.csv = await (await fetch(`samples/${key}.csv`)).text();
   state.cal = s.calibration ? await (await fetch(`samples/${key}.calibration.csv`)).text() : "";
-  state.thresholds = {
-    ...DEFAULT_THRESHOLDS,
-    maxP95LatencyMs: catalog.budgets.max_p95_latency_ms,
-    maxMeanCostUsd: catalog.budgets.max_mean_cost_usd,
-  };
+  state.thresholds = defaultThresholds();
   $("csv").value = state.csv;
   $("cal").value = state.cal;
   writeThresholds();
   markChip();
   history.replaceState(null, "", `#example=${key}`);
   run();
+}
+
+// Examples come with latency and cost budgets; your own data starts without them.
+function defaultThresholds() {
+  return state.scenario
+    ? { ...DEFAULT_THRESHOLDS, maxP95LatencyMs: catalog.budgets.max_p95_latency_ms, maxMeanCostUsd: catalog.budgets.max_mean_cost_usd }
+    : { ...DEFAULT_THRESHOLDS };
+}
+
+const TEMPLATE = [
+  "case_id,baseline_score,candidate_score,candidate_passed,candidate_veto,latency_ms,cost_usd",
+  "t001,0.82,0.86,1,0,1840,0.0041",
+  "t002,0.64,0.61,0,0,2210,0.0038",
+  "t003,0.91,0.93,1,0,1520,0.0044",
+  "",
+].join("\n");
+
+function openOwnData() {
+  const box = $("data-box");
+  box.open = true;
+  box.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  const panel = box.closest(".evidence");
+  panel.classList.add("flash");
+  setTimeout(() => panel.classList.remove("flash"), 900);
+  $("csv").focus({ preventScroll: true });
 }
 
 function markChip() {
@@ -113,9 +162,27 @@ function run() {
 
 function render(d, rows, pairs) {
   const v = $("verdict");
-  v.textContent = { SHIP: "Ship", HOLD: "Hold", ROLLBACK: "Roll back" }[d.verdict];
-  v.className = `verdict ${d.verdict.toLowerCase()}`;
+  const word = { SHIP: "Ship", HOLD: "Hold", ROLLBACK: "Roll back" }[d.verdict];
+  const changed = v.textContent !== word;
+  v.textContent = word;
+  v.className = `verdict ${d.verdict.toLowerCase()}${changed ? " pop" : ""}`;
+  document.body.dataset.verdict = d.verdict.toLowerCase();
   $("why").textContent = summary(d);
+  const more = moreCasesNeeded(d);
+  const next = $("next");
+  next.hidden = more === null;
+  if (more !== null) {
+    next.innerHTML = `<strong>What would change this:</strong> the observed change is inside your margin, but the evidence is thin. About <strong>${more.toLocaleString()} more cases</strong> like these would likely narrow the interval enough to clear the floor.`;
+  }
+  const ci = `${signed(d.boot.ciLow, 3)} to ${signed(d.boot.ciHigh, 3)}`;
+  $("stats").innerHTML = [
+    ["Change in quality", `${signed(d.boot.meanDelta, 3)}`],
+    ["95% interval", ci],
+    ["Pass rate", `${Math.round(d.passRate * 100)}%`],
+    ["Cases", `${d.n.toLocaleString()}`],
+  ]
+    .map(([k, val]) => `<div><dt>${k}</dt><dd title="${esc(val)}">${esc(val)}</dd></div>`)
+    .join("");
   const s = catalog.scenarios.find((x) => x.key === state.scenario);
   $("data-line").innerHTML =
     (s ? `<strong>${esc(s.title)}.</strong> ${esc(s.blurb)} ` : "<strong>Your data.</strong> ") +
@@ -124,7 +191,8 @@ function render(d, rows, pairs) {
     .map((c) => {
       const cls = c.passed ? "pass" : c.severity === "blocker" ? "fail" : "warn";
       const label = c.passed ? "Pass" : c.severity === "blocker" ? "Fail" : "Warning";
-      return `<li><span class="tag ${cls}">${label}</span><span><span class="name">${esc(c.name)}</span><span class="detail">${esc(c.detail)}</span></span></li>`;
+      const icon = c.passed ? "✓" : c.severity === "blocker" ? "✕" : "!";
+      return `<li><span class="icon ${cls}" aria-hidden="true">${icon}</span><span><span class="name">${esc(c.name)}</span><span class="detail">${esc(c.detail)}</span></span><span class="tag ${cls}">${label}</span></li>`;
     })
     .join("");
   $("memo").textContent = memo(d, state.name);
@@ -172,7 +240,8 @@ function drawChart(d) {
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.setAttribute("aria-label", `Bootstrap distribution of the change in quality. 95% interval ${signed(d.boot.ciLow)} to ${signed(d.boot.ciHigh)}; the regression floor is ${signed(floor)}.`);
   svg.innerHTML =
-    `<rect class="band" x="${x(d.boot.ciLow)}" y="${pad.t - 6}" width="${Math.max(2, x(d.boot.ciHigh) - x(d.boot.ciLow))}" height="${H - pad.t - pad.b + 6}"></rect>` +
+    `<defs><linearGradient id="bar-grad" x1="0" y1="0" x2="0" y2="1"><stop class="stop-1" offset="0"></stop><stop class="stop-2" offset="1"></stop></linearGradient></defs>` +
+    `<rect class="band" x="${x(d.boot.ciLow)}" y="${pad.t - 6}" width="${Math.max(2, x(d.boot.ciHigh) - x(d.boot.ciLow))}" height="${H - pad.t - pad.b + 6}" rx="8"></rect>` +
     bars +
     `<line class="axis" x1="${pad.l}" x2="${W - pad.r}" y1="${H - pad.b}" y2="${H - pad.b}"></line>` +
     `<line class="zero" x1="${x(0)}" x2="${x(0)}" y1="${pad.t - 6}" y2="${H - pad.b}"></line>` +
@@ -204,12 +273,15 @@ function niceTicks(a, b, n) {
 }
 
 function download() {
-  const blob = new Blob([memo(state.decision, state.name)], { type: "text/markdown" });
+  downloadText(memo(state.decision, state.name), `ship-gate-${state.decision.verdict.toLowerCase()}.md`, "text/markdown");
+}
+
+function downloadText(text, filename, type) {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `ship-gate-${state.decision.verdict.toLowerCase()}.md`;
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = filename;
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(() => URL.revokeObjectURL(a.href), 0);
 }
 
 async function share() {

@@ -20,6 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `benchmarks` CI job runs it, plus `build_noisy_dataset.py --check`, on every push and PR.
 
 ### Changed
+- Ship-gate playground redesign: warm editorial look (self-hosted Fraunces and Geist, no
+  third-party font requests), a three-step "how it works" strip, a verdict tile coloured by the
+  decision with key numbers (change, 95% interval, pass rate, cases), a "what would change
+  this" estimate of how many more cases a thin-evidence hold needs (`moreCasesNeeded`, with
+  tests), drag-and-drop CSV input, a CSV template, threshold reset and plainer threshold labels,
+  links to the docs, and phone layout fixes. Checked with axe-core (no WCAG A/AA violations
+  in light or dark mode). `netlify.toml` now skips builds when nothing the site serves changed.
 - `benchmarks/run_benchmarks.py` imports matplotlib lazily with the headless `Agg` backend and
   takes an output directory for its plots.
 - `docs/statistics.md`: concepts page on the paired bootstrap CI, Wald's SPRT and ECE, with the

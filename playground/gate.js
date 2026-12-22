@@ -206,6 +206,23 @@ export function evaluateGate(rows, thresholds = {}, { calibrationPairs = null, s
   return { verdict, checks, boot, passRate, vetoRate, calibration, rollbackTriggers, n: rows.length, thresholds: t };
 }
 
+/**
+ * How many more paired cases would likely let the quality check pass, assuming the observed
+ * change and spread hold: the interval narrows with the square root of the case count.
+ * Returns null when the check already passes or more cases would not help (the observed
+ * change is itself below the floor or the minimum lift).
+ */
+export function moreCasesNeeded(d) {
+  const q = d.checks.find((c) => c.key === "statistical_non_regression");
+  if (!q || q.passed) return null;
+  const floor = -Math.abs(d.thresholds.maxRegression);
+  const room = d.boot.meanDelta - floor;
+  if (room <= 0 || d.boot.meanDelta < d.thresholds.minLift) return null;
+  const half = (d.boot.ciHigh - d.boot.ciLow) / 2;
+  const total = Math.ceil(d.n * (half / room) ** 2);
+  return total > d.n ? total - d.n : null;
+}
+
 /** Plain-language reason for the verdict, for the headline. */
 export function summary(d) {
   const failed = d.checks.filter((c) => !c.passed && c.severity === "blocker").map((c) => c.name.toLowerCase());
