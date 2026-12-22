@@ -66,7 +66,7 @@ async function init() {
   wireOutputs();
   wireKeys();
   wireSpotlight();
-  addEventListener("resize", () => state.decision && drawChart(state.decision));
+  addEventListener("resize", () => state.decision && drawChart(state.decision, false));
 
   if (!(await fromHash())) await loadScenario(catalog.scenarios[0].key);
 }
@@ -89,7 +89,7 @@ function wireTheme() {
       /* private mode: the choice lasts for this page only */
     }
     sync();
-    if (state.decision) drawChart(state.decision);
+    if (state.decision) drawChart(state.decision, false);
   });
   sync();
 }
@@ -458,7 +458,12 @@ function renderSlices(rows, d) {
     out
       .map((s) => {
         if (s.tooSmall) return `<div class="slice-row"><span class="sn">${esc(s.name)}</span><span>${s.n}</span><span class="muted">Too few cases to judge</span><span></span></div>`;
-        const tag = s.worse ? '<span class="tag fail">Worse</span>' : s.flagged ? '<span class="tag warn">Check</span>' : '<span class="tag pass">OK</span>';
+        const tag = {
+          worse: '<span class="tag fail" title="The whole interval is below zero">Worse</span>',
+          below: '<span class="tag warn" title="The observed change is past your floor">Below floor</span>',
+          unclear: '<span class="tag muted" title="Within your floor, but too few cases to rule out a drop past it">Unclear</span>',
+          ok: '<span class="tag pass" title="The interval stays above your floor">OK</span>',
+        }[s.status];
         return `<div class="slice-row${s.flagged ? " flagged" : ""}"><span class="sn">${esc(s.name)}</span><span>${s.n}</span><span class="ci" title="${signed(s.meanDelta)} (${signed(s.ciLow)} to ${signed(s.ciHigh)})"><span class="ci-track"><span class="ci-zero" style="left:${x(0)}%"></span><span class="ci-floor" style="left:${x(floor)}%"></span><span class="ci-bar" style="left:${x(s.ciLow)}%;width:${Math.max(1, x(s.ciHigh) - x(s.ciLow))}%"></span><span class="ci-dot" style="left:${x(s.meanDelta)}%"></span></span><span class="ci-num">${signed(s.meanDelta)}</span></span>${tag}</div>`;
       })
       .join("");
@@ -496,8 +501,9 @@ function renderOutput() {
 
 /* ---------- chart ---------- */
 
-function drawChart(d) {
+function drawChart(d, animate = true) {
   const svg = $("chart");
+  svg.classList.toggle("still", !animate || reduceMotion);
   const W = Math.max(300, svg.parentElement.clientWidth);
   const H = W < 480 ? 200 : 230;
   const pad = { l: 8, r: 8, t: 34, b: 28 };

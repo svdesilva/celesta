@@ -384,8 +384,12 @@ export function topMovers(rows, k = 6) {
 }
 
 /**
- * Per-slice paired bootstrap. A slice is flagged when its interval reaches below the floor.
- * With several slices some will look worse by chance, so flags are warnings, not blockers.
+ * Per-slice paired bootstrap. Each slice gets a status:
+ *   "worse"   the whole interval is below zero;
+ *   "below"   the observed change is past the floor;
+ *   "unclear" the change is within the floor but the interval reaches past it (too few cases);
+ *   "ok"      the interval stays above the floor.
+ * With several slices one can look worse by chance, so statuses are warnings, not blockers.
  */
 export function sliceBreakdown(rows, { maxRegression = 0.02, seed = 42, minCases = 5 } = {}) {
   const groups = new Map();
@@ -399,7 +403,8 @@ export function sliceBreakdown(rows, { maxRegression = 0.02, seed = 42, minCases
     .map(([name, rs]) => {
       if (rs.length < minCases) return { name, n: rs.length, tooSmall: true };
       const b = bootstrapCompare(rs.map((r) => r.baseline), rs.map((r) => r.candidate), { margin: maxRegression, seed });
-      return { name, n: rs.length, meanDelta: b.meanDelta, ciLow: b.ciLow, ciHigh: b.ciHigh, flagged: b.ciLow < floor, worse: b.ciHigh < 0 };
+      const status = b.ciHigh < 0 ? "worse" : b.meanDelta < floor ? "below" : b.ciLow < floor ? "unclear" : "ok";
+      return { name, n: rs.length, meanDelta: b.meanDelta, ciLow: b.ciLow, ciHigh: b.ciHigh, status, flagged: status === "worse" || status === "below" };
     })
     .sort((a, b) => (a.meanDelta ?? Infinity) - (b.meanDelta ?? Infinity));
 }

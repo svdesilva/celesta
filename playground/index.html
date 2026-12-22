@@ -103,7 +103,7 @@
       <section class="block" id="slices-block" aria-labelledby="slices-h" hidden>
         <div class="block-head">
           <h2 class="h" id="slices-h">By slice</h2>
-          <p class="sub">Each slice gets its own paired interval. A flag means that slice could have regressed past the floor. With several slices one can look worse by chance, so flags inform the decision rather than block it.</p>
+          <p class="sub">Each slice gets its own paired interval. <strong>Worse</strong>: clearly below what is live. <strong>Below floor</strong>: the observed drop is bigger than you accept. <strong>Unclear</strong>: too few cases in that slice to rule a drop out. With several slices one can look worse by chance, so these inform the decision rather than block it.</p>
         </div>
         <div class="slices" id="slices"></div>
       </section>

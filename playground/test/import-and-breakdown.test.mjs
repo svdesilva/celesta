@@ -48,7 +48,14 @@ test("a slice that regresses is flagged while the others are not", () => {
     rows.push({ id: `t${i}`, slice, baseline: 0.7 + wobble, candidate: 0.7 + wobble + (slice === "bad" ? -0.1 : 0.01) });
   }
   const out = sliceBreakdown(rows, { maxRegression: 0.02 });
-  assert.deepEqual(out.map((s) => [s.name, s.flagged, s.worse]), [["bad", true, true], ["good", false, false]]);
+  assert.deepEqual(out.map((s) => [s.name, s.status, s.flagged]), [["bad", "worse", true], ["good", "ok", false]]);
+});
+
+test("a slice with too few cases to rule out a drop is unclear, not flagged", () => {
+  const rows = Array.from({ length: 8 }, (_, i) => ({ id: `t${i}`, slice: "thin", baseline: 0.5, candidate: 0.5 + (i % 2 ? 0.08 : -0.08) }));
+  const [s] = sliceBreakdown(rows, { maxRegression: 0.02 });
+  assert.equal(s.status, "unclear");
+  assert.equal(s.flagged, false);
 });
 
 test("sample scenarios carry slices and export a complete JSON decision", () => {

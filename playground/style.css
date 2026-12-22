@@ -224,6 +224,7 @@ body[data-verdict="rollback"] { --edge: var(--rollback); }
 .chart .bar { fill: var(--bar); transform-box: fill-box; transform-origin: bottom; animation: grow 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes grow { from { transform: scaleY(0); } }
 .chart .bar.in { fill: url(#bar-grad); }
+.chart svg.still .bar { animation: none; }
 .chart .band { fill: var(--band); }
 .chart .zero { stroke: var(--ink-2); stroke-width: 1; }
 .chart .floor { stroke: var(--rollback); stroke-width: 1.5; stroke-dasharray: 4 4; }
@@ -252,6 +253,7 @@ body[data-verdict="rollback"] { --edge: var(--rollback); }
 .icon.warn, .tag.warn { color: var(--hold); background: var(--butter); }
 .checks .name { font-weight: 550; display: block; }
 .checks .detail { display: block; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tag.muted { color: var(--ink-2); background: var(--card-2); border: 1px solid var(--rule); }
 .tag { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; align-self: center; white-space: nowrap; }
 .checks .warn-list { grid-template-columns: 30px 1fr; }
 @media (max-width: 560px) { .checks li { grid-template-columns: 30px 1fr; padding: 12px; } .checks .tag { display: none; } }
