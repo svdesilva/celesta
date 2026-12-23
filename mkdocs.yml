@@ -75,5 +75,9 @@ nav:
       - "ADR 0001: Separate scoring from deciding": adr/0001-separate-scoring-from-deciding.md
   - Releases:
       - "0.2.0": releases/v0.2.0.md
+  - Blog:
+      - blog/index.md
+      - Why ship gates need statistics: blog/why-ship-gates-need-statistics.md
   - Benchmarks: benchmarks.md
+  - Playground: https://celesta-studio.netlify.app/
   - Examples: examples.md

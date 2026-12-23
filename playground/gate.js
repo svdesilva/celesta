@@ -206,6 +206,26 @@ export function evaluateGate(rows, thresholds = {}, { calibrationPairs = null, s
   return { verdict, checks, boot, passRate, vetoRate, calibration, rollbackTriggers, n: rows.length, thresholds: t };
 }
 
+/**
+ * How many more paired cases would likely let the quality check pass, assuming the observed
+ * change and spread hold: the interval narrows with the square root of the case count.
+ * Returns null when the check already passes or more cases would not help: the observed
+ * change is itself below the floor or the minimum lift, another blocking check also failed,
+ * or the verdict is a roll back.
+ */
+export function moreCasesNeeded(d) {
+  const q = d.checks.find((c) => c.key === "statistical_non_regression");
+  if (!q || q.passed || d.verdict !== "HOLD") return null;
+  // More cases only help if quality is the one blocking check that failed.
+  if (d.checks.some((c) => c !== q && !c.passed && c.severity === "blocker")) return null;
+  const floor = -Math.abs(d.thresholds.maxRegression);
+  const room = d.boot.meanDelta - floor;
+  if (room <= 0 || d.boot.meanDelta < d.thresholds.minLift) return null;
+  const half = (d.boot.ciHigh - d.boot.ciLow) / 2;
+  const total = Math.ceil(d.n * (half / room) ** 2);
+  return total > d.n ? total - d.n : null;
+}
+
 /** Plain-language reason for the verdict, for the headline. */
 export function summary(d) {
   const failed = d.checks.filter((c) => !c.passed && c.severity === "blocker").map((c) => c.name.toLowerCase());
@@ -282,29 +302,136 @@ export function parseCsv(text) {
 const num = (v) => (v === undefined || v === "" ? undefined : Number(v));
 const bool = (v) => (v === undefined || v === "" ? undefined : /^(1|true|yes|y|pass|passed)$/i.test(v));
 
-/** Turn parsed CSV records into gate rows. Throws with a readable message on bad input. */
-export function toCases(records) {
-  if (!records.length) throw new Error("No rows found. The first line must be a header.");
-  const cols = Object.keys(records[0]);
-  for (const need of ["baseline_score", "candidate_score"]) {
-    if (!cols.includes(need)) throw new Error(`Missing a ${need} column. Columns found: ${cols.join(", ")}.`);
+/** Column roles the gate understands, and header names recognised for each (lower case). */
+export const COLUMN_ROLES = {
+  baseline: ["baseline_score", "baseline", "base", "live", "control", "before", "old", "score_a", "a"],
+  candidate: ["candidate_score", "candidate", "cand", "new", "treatment", "after", "score_b", "b"],
+  id: ["case_id", "id", "sample_id", "case", "test_id", "example_id", "test", "question_id", "prompt_id", "name"],
+  slice: ["slice", "segment", "category", "group", "bucket", "slice_name"],
+  passed: ["candidate_passed", "passed", "pass", "is_pass"],
+  veto: ["candidate_veto", "veto", "hard_fail", "hard_failure", "blocked"],
+  latencyMs: ["latency_ms", "latency", "p_latency_ms", "duration_ms"],
+  costUsd: ["cost_usd", "cost", "usd", "price_usd"],
+};
+
+/** Guess which header plays which role. Returns { role: header | null }. */
+export function inferColumns(headers) {
+  const hs = headers.map((h) => h.trim().toLowerCase());
+  const used = new Set();
+  const out = {};
+  for (const [role, names] of Object.entries(COLUMN_ROLES)) {
+    const hit = names.find((n) => hs.includes(n) && !used.has(n));
+    out[role] = hit ?? null;
+    if (hit) used.add(hit);
   }
-  return records.map((r, i) => {
-    const baseline = num(r.baseline_score);
-    const candidate = num(r.candidate_score);
-    for (const [k, v] of [["baseline_score", baseline], ["candidate_score", candidate]]) {
-      if (!Number.isFinite(v) || v < 0 || v > 1) throw new Error(`Row ${i + 2}: ${k} must be a number from 0 to 1.`);
+  return out;
+}
+
+/**
+ * Validate records against a column mapping without throwing. Scores on a 0–100 scale are
+ * detected and divided by 100 (reported in `notes`). Returns { rows, errors, notes, mapping }.
+ */
+export function readCases(records, mapping = null) {
+  const errors = [];
+  const notes = [];
+  if (!records.length) return { rows: [], errors: ["No rows found. The first line must be a header."], notes, mapping: mapping ?? {} };
+  const m = mapping ?? inferColumns(Object.keys(records[0]));
+  for (const role of ["baseline", "candidate"]) {
+    if (!m[role]) errors.push(`Missing a ${role}_score column: choose which column holds the ${role === "baseline" ? "live (baseline)" : "candidate"} score. Columns found: ${Object.keys(records[0]).join(", ")}.`);
+  }
+  if (errors.length) return { rows: [], errors, notes, mapping: m };
+  const raw = (col) => records.map((r) => num(r[col]));
+  const scores = [...raw(m.baseline), ...raw(m.candidate)].filter(Number.isFinite);
+  // Treat the file as 0–100 only when most scores are above 1, so one typo is not rescaled.
+  const above = scores.filter((v) => v > 1).length;
+  const scale = above > scores.length / 2 && Math.max(...scores) <= 100 ? 100 : 1;
+  if (scale === 100) notes.push("Scores look like 0–100, so they were divided by 100.");
+  const rows = [];
+  records.forEach((r, i) => {
+    const baseline = num(r[m.baseline]) / scale;
+    const candidate = num(r[m.candidate]) / scale;
+    const bad = [["live score", baseline], ["candidate score", candidate]].filter(([, v]) => !Number.isFinite(v) || v < 0 || v > 1);
+    if (bad.length) {
+      errors.push(`Row ${i + 2}: ${bad.map(([k]) => k).join(" and ")} must be a number from 0 to ${scale}.`);
+      return;
     }
-    return {
-      id: r.case_id || `case-${i + 1}`,
+    rows.push({
+      id: (m.id && r[m.id]) || `case-${i + 1}`,
+      slice: m.slice ? r[m.slice] || "(none)" : undefined,
       baseline,
       candidate,
-      passed: bool(r.candidate_passed),
-      veto: bool(r.candidate_veto) ?? false,
-      latencyMs: num(r.latency_ms),
-      costUsd: num(r.cost_usd),
-    };
+      passed: m.passed ? bool(r[m.passed]) : undefined,
+      veto: (m.veto ? bool(r[m.veto]) : undefined) ?? false,
+      latencyMs: m.latencyMs ? num(r[m.latencyMs]) : undefined,
+      costUsd: m.costUsd ? num(r[m.costUsd]) : undefined,
+    });
   });
+  return { rows, errors, notes, mapping: m };
+}
+
+/** Turn parsed CSV records into gate rows. Throws with a readable message on bad input. */
+export function toCases(records, mapping = null) {
+  const { rows, errors } = readCases(records, mapping);
+  if (errors.length) throw new Error(errors[0]);
+  return rows;
+}
+
+/** The cases whose score changed most: `worst` regressions and `best` improvements. */
+export function topMovers(rows, k = 6) {
+  const withDelta = rows.map((r) => ({ ...r, delta: r.candidate - r.baseline }));
+  const sorted = [...withDelta].sort((a, b) => a.delta - b.delta || String(a.id).localeCompare(String(b.id)));
+  return { worst: sorted.slice(0, k).filter((r) => r.delta < 0), best: sorted.slice(-k).reverse().filter((r) => r.delta > 0) };
+}
+
+/**
+ * Per-slice paired bootstrap. Each slice gets a status:
+ *   "worse"   the whole interval is below zero;
+ *   "below"   the observed change is past the floor;
+ *   "unclear" the change is within the floor but the interval reaches past it (too few cases);
+ *   "ok"      the interval stays above the floor.
+ * With several slices one can look worse by chance, so statuses are warnings, not blockers.
+ */
+export function sliceBreakdown(rows, { maxRegression = 0.02, seed = 42, minCases = 5 } = {}) {
+  const groups = new Map();
+  for (const r of rows) {
+    if (r.slice === undefined) continue;
+    if (!groups.has(r.slice)) groups.set(r.slice, []);
+    groups.get(r.slice).push(r);
+  }
+  const floor = -Math.abs(maxRegression);
+  return [...groups.entries()]
+    .map(([name, rs]) => {
+      if (rs.length < minCases) return { name, n: rs.length, tooSmall: true };
+      const b = bootstrapCompare(rs.map((r) => r.baseline), rs.map((r) => r.candidate), { margin: maxRegression, seed });
+      const status = b.ciHigh < 0 ? "worse" : b.meanDelta < floor ? "below" : b.ciLow < floor ? "unclear" : "ok";
+      return { name, n: rs.length, meanDelta: b.meanDelta, ciLow: b.ciLow, ciHigh: b.ciHigh, status, flagged: status === "worse" || status === "below" };
+    })
+    .sort((a, b) => (a.meanDelta ?? Infinity) - (b.meanDelta ?? Infinity));
+}
+
+/** A machine-readable decision, for CI logs or other tools. Numbers are rounded to 6 places. */
+export function decisionJson(d, name = "candidate", extra = {}) {
+  return roundDeep({
+    release: name,
+    verdict: d.verdict,
+    cases: d.n,
+    quality: { baseline_mean: d.boot.baselineMean, candidate_mean: d.boot.candidateMean, mean_delta: d.boot.meanDelta, ci_low: d.boot.ciLow, ci_high: d.boot.ciHigh, alpha: 0.05, resamples: d.boot.deltas.length, paired: true },
+    pass_rate: d.passRate,
+    veto_rate: d.vetoRate,
+    checks: d.checks.map((c) => ({ key: c.key, name: c.name, passed: c.passed, severity: c.severity, detail: c.detail })),
+    more_cases_needed: moreCasesNeeded(d),
+    thresholds: d.thresholds,
+    calibration: d.calibration ? { kappa: d.calibration.kappa, ece: d.calibration.ece, false_pass_rate: d.calibration.falsePass, trustworthy: d.calibration.trustworthy, warnings: d.calibration.warnings } : null,
+    rollback_triggers: d.rollbackTriggers,
+    ...extra,
+  });
+}
+
+function roundDeep(v) {
+  if (typeof v === "number") return Number.isFinite(v) ? Math.round(v * 1e6) / 1e6 : v;
+  if (Array.isArray(v)) return v.map(roundDeep);
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, roundDeep(x)]));
+  return v;
 }
 
 /** Turn parsed CSV records into calibration pairs. */
