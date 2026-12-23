@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `docs/releases/retro.md`: retro memo across every release decision so far (0.1.0, 0.2.0,
+  folding 0.1.1 into 0.2.0, the 0.2.1 patch, publish switches, deferring Studio, the
+  playground), drawn from the repository record. A test checks that its releases and dates
+  match the changelog and its links resolve.
 - Ship-gate playground (`playground/`): a static page that runs the promotion gate and judge calibration in the browser, with four synthetic scenarios, a bootstrap chart, a copyable decision memo and share links. A CI job checks its verdicts against the Python package. `netlify.toml` publishes it.
 - `examples/calibration_noisy_judge.py`: judge calibration demo on the public `noisy_judge_v1`
   set. Reports raw agreement, Cohen's kappa, ECE and false-pass/false-fail rates with row-level
