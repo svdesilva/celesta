@@ -91,7 +91,7 @@ Every check is a blocker unless noted. Optional checks run only when their input
 | Check | Passes when | Input |
 |---|---|---|
 | `statistical_non_regression` | bootstrap `ci_low ≥ -max_regression` and `mean_delta ≥ min_lift` | always |
-| `rubric_pass_rate` | candidate pass rate ≥ `min_pass_rate` | always |
+| `rubric_pass_rate` | candidate pass rate ≥ `min_pass_rate`; the judge-corrected rate if `correct_pass_rate_for_judge=True` and `calibration` is given | always |
 | `hard_veto_rate` | candidate veto rate ≤ `max_veto_rate` | always |
 | `policy_guardrails` | denied traces ≤ `max_policy_denies` | `policy_reports` |
 | `judge_calibration` | `calibration.is_trustworthy` (a warning if `require_calibrated_judge=False`) | `calibration` |
@@ -100,6 +100,26 @@ Every check is a blocker unless noted. Optional checks run only when their input
 
 The verdict is `SHIP` when no blocker fails. Otherwise it is `ROLLBACK` if the whole CI is
 below zero or the veto rate exceeds `max(0.05, max_veto_rate)`, and `HOLD` if not.
+
+## Judge-corrected pass rate
+
+An LLM judge that wrongly passes 20% of bad outputs inflates the pass rate it reports. When
+you pass a `calibration` report, the gate also estimates the true pass rate from the judge's
+measured error rates (the Rogan-Gladen estimator,
+`CalibrationReport.correct_pass_rate`):
+
+$$
+\hat{p}_{\text{true}} = \frac{p_{\text{obs}} - \text{FPR}}{(1 - \text{FNR}) + (1 - \text{FPR}) - 1}
+$$
+
+where FPR is the judge's false-pass rate and FNR its false-fail rate, clipped to [0, 1]. The
+result appears in the memo and in `GateDecision.judge_corrected_pass_rate`. With
+`GateThresholds(correct_pass_rate_for_judge=True)` the `rubric_pass_rate` check uses it
+instead of the observed rate, and fails closed if the judge is no better than chance
+(`(1 - FNR) + (1 - FPR) <= 1`).
+
+The correction treats the error rates as exact. With a small calibration set they are
+noisy, so the corrected rate is too; label more pairs before relying on it for a close call.
 
 ## Reference
 

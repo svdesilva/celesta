@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Judge-corrected pass rate: `CalibrationReport.correct_pass_rate` estimates the true pass
+  rate from a judge-measured one using the judge's false-pass and false-fail rates
+  (Rogan-Gladen). `PromotionGate` reports it in the memo and `GateDecision` whenever a
+  calibration report is given, and gates on it with
+  `GateThresholds(correct_pass_rate_for_judge=True)` (also a `celesta.yml` key).
 - `benchmarks/trace_bench.py`: wall-clock benchmark of `TraceGraph` construction and each
   diagnostic on three deterministic 10,000-span trace shapes (long agent loop, wide fan-out,
   4-ary tree), plus a probe for the deepest chain `diagnose()` handles. A full `diagnose()`
