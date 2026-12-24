@@ -62,7 +62,7 @@ Taken off hold after v0.3.0 (2026-12-24).
 - [x] 29 `feat/studio-memo-export`: export decision memo as Markdown
 - [x] 30 `test/studio-e2e`: end-to-end tests for the app
 - [x] 31 `deploy/studio-demo`: deploy config for a public demo with sample data only
-- [ ] 32 `docs/studio-guide`
+- [x] 32 `docs/studio-guide`
 - [ ] 33 `release/v0.4.0`
 
 ## v0.5.0: Launch

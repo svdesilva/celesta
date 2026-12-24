@@ -78,8 +78,8 @@ pairing them by position would compare unrelated cases.
 
 ## `celesta studio`
 
-Starts celesta Studio, a small web app that runs on your machine. It needs the optional
-`studio` extra (FastAPI, Uvicorn and Jinja2):
+Starts [celesta Studio](studio.md), a local web app for traces, labeling, judge calibration
+and decision memos. It needs the optional `studio` extra:
 
 ```bash
 pip install "celesta[studio]"
@@ -93,40 +93,5 @@ celesta studio            # http://127.0.0.1:8765/, opens a browser window
 | `--no-browser` | Do not open a browser window. |
 | `--demo` | Public-demo mode: each visitor gets their own session, preloaded with synthetic sample data, and uploads are off. |
 
-**Traces** (`/traces`) takes a celesta span JSONL, an OpenTelemetry GenAI export or a
-Langfuse export, lists every trace with its critical path, tokens, cost, errors and loops, and
-opens each one as a timeline with the critical path and loop spans highlighted. "Use sample
-traces" loads three synthetic runs to try it.
-
-**Label** (`/label`) shows judged samples one at a time, without the judge's score, for
-you to mark pass or fail (keys `P` and `F`). "Download calibration pairs" saves your labels
-as a `CalibrationPair` list for `celesta calibrate` or `celesta gate --calibration`.
-
-**Calibration** (`/calibration`) runs `JudgeCalibrator` on those labels, or on an uploaded
-pairs file, and shows whether the judge is trustworthy: kappa, ECE, false-pass and
-false-fail rates, a reliability diagram, an agreement table and per-slice numbers.
-
-**Memo** (`/memo`) runs the gate on uploaded baseline and candidate result files (same format
-as `celesta gate`, with an optional `celesta.yml`), can add the judge check from the current
-calibration set, and downloads the decision memo as Markdown or the full decision as JSON.
-
-Studio reads only the files you upload and keeps them in memory; stopping the process
-discards them. Without the extra installed, the command prints the install line and exits
-with code `2`.
-
-### Public demo
-
-`celesta studio --demo` is the mode for a public, hosted demo. Each visitor gets a session
-cookie and their own in-memory session, preloaded with the bundled synthetic traces and
-labeling set; the least recently used sessions are dropped past 200. Every route that reads an
-uploaded file returns `403`, so the demo only ever shows sample data. "Start over" restores
-the samples.
-
-`deploy/studio-demo/Dockerfile` builds the demo image from the repository root, and
-`render.yaml` is a [Render](https://render.com/) Blueprint for it (free plan, health check on
-`/healthz`). Nothing is deployed until a maintainer connects the repository in Render.
-
-```bash
-docker build -f deploy/studio-demo/Dockerfile -t celesta-studio-demo .
-docker run --rm -p 8765:8765 celesta-studio-demo   # http://localhost:8765/
-```
+Without the extra installed, the command prints the install line and exits with code `2`.
+The [Studio guide](studio.md) walks through every page.

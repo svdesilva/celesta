@@ -33,6 +33,8 @@ flowchart LR
 
 **Try the gate without installing anything:** the [ship-gate playground](https://celesta-studio.netlify.app/) runs the same promotion gate in your browser. Import paired eval scores with any column names and get the verdict, the bootstrap interval, per-slice results, the cases that moved most, and a decision memo or JSON. Nothing leaves your browser; the source is in [`playground/`](playground/).
 
+**Or work through a release locally with celesta Studio:** `pip install "celesta[studio]"` and `celesta studio` open a small web app for trace timelines, blind pass/fail labeling, judge calibration and the decision memo, all computed by the library. See the [Studio guide](docs/studio.md).
+
 ## Quickstart
 
 ```bash
