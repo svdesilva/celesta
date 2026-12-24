@@ -64,6 +64,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   calibration in the browser, with four synthetic scenarios, a bootstrap chart, a copyable
   decision memo and share links. A CI job checks its verdicts against the Python package.
   `netlify.toml` publishes it.
+- Composite GitHub Action (`action.yml`, used as `svdesilva/celesta@<ref>`): installs celesta,
+  runs `celesta gate` on a config and two result files, appends the memo to the job summary and
+  fails the step unless the verdict is `SHIP` (`fail-on-hold: false` makes it warn instead).
+  Outputs `verdict`, `exit-code`, `memo-path` and `json-path`. Documented in
+  `docs/github-action.md`.
+- pytest plugin (`celesta.pytest_plugin`, registered automatically through the `pytest11`
+  entry point): `assert_ship(decision)` fails a test with the failed checks and the decision
+  memo unless the verdict is `SHIP`; the `celesta_gate` fixture runs the gate with the
+  thresholds, release name and seed of a `celesta.yml` given by `--celesta-gate PATH` or the
+  `celesta_gate` ini key (defaults otherwise). A missing or invalid config is a pytest usage
+  error. Documented in `docs/api/pytest_plugin.md`.
+- Ship-gate playground (`playground/`): a static page that runs the promotion gate and judge calibration in the browser, with four synthetic scenarios, a bootstrap chart, a copyable decision memo and share links. A CI job checks its verdicts against the Python package. `netlify.toml` publishes it.
 - `examples/calibration_noisy_judge.py`: judge calibration demo on the public `noisy_judge_v1`
   set. Reports raw agreement, Cohen's kappa, ECE and false-pass/false-fail rates with row-level
   bootstrap 95% CIs, annotator-vs-annotator kappa for context, per-slice metrics and the

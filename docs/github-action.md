@@ -1,0 +1,59 @@
+# GitHub Action
+
+The repository root holds a composite action, `svdesilva/celesta`, that installs celesta,
+runs [`celesta gate`](cli.md#celesta-gate) and appends the decision memo to the job summary.
+The step fails unless the verdict is `SHIP`, so it can block a merge on its own.
+
+```yaml
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # ... produce baseline.jsonl and candidate.jsonl with your eval run ...
+      - name: celesta Gate
+        id: gate
+        uses: svdesilva/celesta@main  # pin a release tag or commit SHA once one ships the action
+        with:
+          config: celesta.yml
+          baseline: evals/baseline.jsonl
+          candidate: evals/candidate.jsonl
+      - run: echo "verdict=${{ steps.gate.outputs.verdict }}"
+        if: always()
+```
+
+The config and result files use the same formats as the CLI: see the
+[gate config page](gate-config.md) and [result files](cli.md#result-files).
+
+## Inputs
+
+| Input | Required | Default | Effect |
+|---|---|---|---|
+| `config` | yes | | Gate config (`celesta.yml`, YAML or JSON). |
+| `baseline` | yes | | Baseline per-sample results (JSONL or a JSON array). |
+| `candidate` | yes | | Candidate per-sample results (JSONL or a JSON array). |
+| `calibration` | no | `""` | JSON list of `CalibrationPair` objects; adds the `judge_calibration` check. |
+| `release` | no | `""` | Release name for the memo, overriding `release` in the config. |
+| `fail-on-hold` | no | `"true"` | Fail the step on `HOLD` or `ROLLBACK`. With `"false"` it only warns. |
+| `summary` | no | `"true"` | Append the Markdown memo to the job summary. |
+| `python-version` | no | `"3.12"` | Python used to run celesta (via `actions/setup-python`). |
+| `celesta-version` | no | `""` | pip requirement such as `celesta==0.3.0`. Empty installs from the action's own checkout, so the CLI matches the ref you pinned. |
+
+## Outputs
+
+| Output | Value |
+|---|---|
+| `verdict` | `SHIP`, `HOLD` or `ROLLBACK`. Unset when the input was invalid. |
+| `exit-code` | Exit code of `celesta gate`: `0` SHIP, `1` HOLD or ROLLBACK, `2` invalid input. |
+| `memo-path` | Path to the Markdown memo under `$RUNNER_TEMP`, for example to upload as an artifact. |
+| `json-path` | Path to the full `GateDecision` as JSON. |
+
+## Behaviour
+
+- **Invalid input** (a missing file, an unknown config key, a malformed record) always fails
+  the step with exit code `2`, whatever `fail-on-hold` says, and writes no summary: there is
+  no decision to report.
+- **HOLD or ROLLBACK** still writes the memo to the summary and sets every output before the
+  step fails, so later steps with `if: always()` can read `verdict` and `memo-path`.
+- Inputs reach the shell only through environment variables, never by expression
+  interpolation inside the script, so a crafted file name cannot inject commands.

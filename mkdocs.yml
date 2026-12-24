@@ -64,6 +64,7 @@ nav:
   - Command line: cli.md
   - Public API: public-api.md
   - Gate config: gate-config.md
+  - GitHub Action: github-action.md
   - Primitives:
       - Traces: api/traces.md
       - Langfuse import: api/langfuse.md
@@ -72,6 +73,7 @@ nav:
       - Policies: api/policies.md
       - Calibration: api/calibration.md
       - Ship Gates: api/gates.md
+      - pytest plugin: api/pytest_plugin.md
       - Adapters: api/adapters.md
   - Design Decisions:
       - adr/index.md
