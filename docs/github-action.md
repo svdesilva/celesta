@@ -2,7 +2,8 @@
 
 The repository root holds a composite action, `svdesilva/celesta`, that installs celesta,
 runs [`celesta gate`](cli.md#celesta-gate) and appends the decision memo to the job summary.
-The step fails unless the verdict is `SHIP`, so it can block a merge on its own.
+The step fails unless the verdict is `SHIP`, so it can block a merge on its own. For a
+step-by-step rollout in another repository, see [Adopting the Gate](gate-guide.md).
 
 ```yaml
 jobs:
@@ -123,4 +124,11 @@ The memo matches the example's in-process memo check for check, except
 python examples/dogfood/export_results.py out/
 celesta gate examples/dogfood/celesta.yml out/baseline.jsonl out/candidate.jsonl \
   --calibration out/calibration.json
+```
+
+Each release PR also archives this memo, for the release's version, in
+[Release decisions](decisions/index.md):
+
+```bash
+python examples/dogfood/archive_decision.py           # writes docs/decisions/vX.Y.Z.{md,json}
 ```
