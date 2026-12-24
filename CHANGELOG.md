@@ -40,8 +40,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   dropped); upload routes return 403 and their forms are hidden; a banner says the data is
   synthetic. Deploy config: `deploy/studio-demo/Dockerfile` (non-root, health check) and a
   Render Blueprint, `render.yaml`. The example-files memo can now add the judge check too.
+- `docs/studio.md`: Studio guide (install, a typical session, each page with a screenshot,
+  every input format with an example, the public demo, limits), in the docs navigation and
+  linked from the README and the CLI page. A test parses its input examples with Studio's
+  own loaders and checks its screenshots exist.
 
 ### Changed
+- Studio memo page: the optional-field labels sit on one line, and the example-files judge
+  check starts checked like the upload form's.
 - `celesta.cli` exposes the gate's core as `run_gate(config, baseline, candidate,
   calibration_pairs=None, release=None)` and `parse_gate_results(text, source)`, which
   `celesta gate` and Studio share. The command's behaviour is unchanged.

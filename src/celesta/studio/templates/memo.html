@@ -14,8 +14,8 @@
   <div class="upload">
     <label>Baseline results (JSON or JSONL) <input type="file" name="baseline" required></label>
     <label>Candidate results (JSON or JSONL) <input type="file" name="candidate" required></label>
-    <label>Gate config <span class="muted">(optional celesta.yml)</span> <input type="file" name="config"></label>
-    <label>Release name <span class="muted">(optional)</span> <input type="text" name="release" placeholder="from the config"></label>
+    <label><span>Gate config <span class="muted">(optional celesta.yml)</span></span> <input type="file" name="config"></label>
+    <label><span>Release name <span class="muted">(optional)</span></span> <input type="text" name="release" placeholder="from the config"></label>
   </div>
   {% if pairs|length >= 2 %}
   <label class="check"><input type="checkbox" name="use_calibration" value="true" checked>
@@ -28,7 +28,7 @@
 {% endif %}
 <form method="post" action="/memo/sample" class="inline">
   {% if pairs|length >= 2 %}
-  <label class="check"><input type="checkbox" name="use_calibration" value="true">
+  <label class="check"><input type="checkbox" name="use_calibration" value="true" checked>
     With the judge check ({{ pairs|length }} pairs from {{ pairs_source }})</label>
   {% endif %}
   <button type="submit" class="secondary">Use the example files</button>

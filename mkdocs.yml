@@ -66,6 +66,7 @@ nav:
   - Gate config: gate-config.md
   - GitHub Action: github-action.md
   - Adopting the Gate: gate-guide.md
+  - Studio: studio.md
   - Primitives:
       - Traces: api/traces.md
       - Langfuse import: api/langfuse.md
