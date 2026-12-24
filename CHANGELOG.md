@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `sample_size` gate check: says whether the eval set is large enough for the
+  non-regression check to pass an equally good candidate with probability `min_power`
+  (default 0.8) against a `max_regression`-sized drop, how many samples it needs, and the
+  smallest margin the current set supports. A warning by default; a blocker with
+  `require_adequate_sample=True`. `PromotionGate.required_sample_size` plans an eval set
+  ahead of time. The memo shows the sample count and the count needed.
 - Judge-corrected pass rate: `CalibrationReport.correct_pass_rate` estimates the true pass
   rate from a judge-measured one using the judge's false-pass and false-fail rates
   (Rogan-Gladen). `PromotionGate` reports it in the memo and `GateDecision` whenever a
