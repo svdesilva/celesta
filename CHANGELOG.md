@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `benchmarks/trace_bench.py`: wall-clock benchmark of `TraceGraph` construction and each
+  diagnostic on three deterministic 10,000-span trace shapes (long agent loop, wide fan-out,
+  4-ary tree), plus a probe for the deepest chain `diagnose()` handles. A full `diagnose()`
+  takes about 25–35 ms per 10k-span trace; numbers and the known depth limit (about 496 nested
+  spans, from recursion) are in `docs/benchmarks.md`.
 - `celesta gate CONFIG BASELINE CANDIDATE`: runs the promotion gate on per-sample result files
   (JSONL or a JSON array) with a YAML gate config, and writes the decision memo as Markdown
   (`--markdown`) and/or JSON (`--json`, `-` for stdout). Candidate rows are paired with
