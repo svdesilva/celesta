@@ -18,6 +18,7 @@
     <button type="submit">Recompute</button>
   </form>
 </div>
+{% if not demo %}
 <div class="toolbar">
   <form method="post" action="/calibration/upload" enctype="multipart/form-data" class="upload">
     <label>Or a calibration pairs file (JSON) <input type="file" name="file" required></label>
@@ -29,6 +30,7 @@
   </form>
   {% endif %}
 </div>
+{% endif %}
 
 {% if not report %}
 <p class="notice">

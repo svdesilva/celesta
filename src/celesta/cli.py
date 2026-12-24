@@ -271,7 +271,7 @@ def _cmd_studio(args: argparse.Namespace, console: Console) -> int:
         import webbrowser
 
         threading.Timer(1.0, webbrowser.open, args=(url,)).start()
-    uvicorn.run(create_app(), host=args.host, port=args.port, log_level="warning")
+    uvicorn.run(create_app(demo=args.demo), host=args.host, port=args.port, log_level="warning")
     return 0
 
 
@@ -340,6 +340,11 @@ def build_parser() -> argparse.ArgumentParser:
     studio_p.add_argument("--host", default="127.0.0.1", help="Interface to bind (default: local).")
     studio_p.add_argument("--port", type=int, default=8765, help="Port to listen on.")
     studio_p.add_argument("--no-browser", action="store_true", help="Do not open a browser window.")
+    studio_p.add_argument(
+        "--demo",
+        action="store_true",
+        help="Public-demo mode: per-visitor sessions with synthetic sample data, uploads off.",
+    )
 
     return parser
 

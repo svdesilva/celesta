@@ -4,15 +4,15 @@
   <h1>celesta Studio</h1>
   <p class="lede">
     Look at agent traces, label samples, check whether your judge can be trusted, and
-    write the ship/hold memo, all on your own machine. Every number comes from the
-    celesta library; Studio only reads the files you give it.
+    write the ship/hold memo{% if not demo %}, all on your own machine{% endif %}. Every number
+    comes from the celesta library; {% if demo %}this demo runs on synthetic sample data{% else %}Studio only reads the files you give it{% endif %}.
   </p>
 </section>
 
 <section class="cards">
   <article class="card">
     <h2>Traces</h2>
-    <p>Upload a trace export and see each run's critical path, retry loops and cost.</p>
+    <p>Open a trace export and see each run's critical path, retry loops and cost.</p>
     <p class="muted">{% if store.traces %}{{ store.traces|length }} trace(s) loaded{% else %}Nothing loaded{% endif %}</p>
     <a class="button" href="/traces">Open traces</a>
   </article>
@@ -36,6 +36,6 @@
 </section>
 
 <form method="post" action="/reset" class="reset">
-  <button type="submit" class="secondary">Clear this session</button>
+  <button type="submit" class="secondary">{{ "Start over" if demo else "Clear this session" }}</button>
 </form>
 {% endblock %}

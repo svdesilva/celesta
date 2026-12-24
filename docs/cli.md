@@ -91,6 +91,7 @@ celesta studio            # http://127.0.0.1:8765/, opens a browser window
 | `--host HOST` | Interface to bind. The default, `127.0.0.1`, is reachable only from this machine. |
 | `--port PORT` | Port to listen on (default `8765`). |
 | `--no-browser` | Do not open a browser window. |
+| `--demo` | Public-demo mode: each visitor gets their own session, preloaded with synthetic sample data, and uploads are off. |
 
 **Traces** (`/traces`) takes a celesta span JSONL, an OpenTelemetry GenAI export or a
 Langfuse export, lists every trace with its critical path, tokens, cost, errors and loops, and
@@ -112,3 +113,20 @@ calibration set, and downloads the decision memo as Markdown or the full decisio
 Studio reads only the files you upload and keeps them in memory; stopping the process
 discards them. Without the extra installed, the command prints the install line and exits
 with code `2`.
+
+### Public demo
+
+`celesta studio --demo` is the mode for a public, hosted demo. Each visitor gets a session
+cookie and their own in-memory session, preloaded with the bundled synthetic traces and
+labeling set; the least recently used sessions are dropped past 200. Every route that reads an
+uploaded file returns `403`, so the demo only ever shows sample data. "Start over" restores
+the samples.
+
+`deploy/studio-demo/Dockerfile` builds the demo image from the repository root, and
+`render.yaml` is a [Render](https://render.com/) Blueprint for it (free plan, health check on
+`/healthz`). Nothing is deployed until a maintainer connects the repository in Render.
+
+```bash
+docker build -f deploy/studio-demo/Dockerfile -t celesta-studio-demo .
+docker run --rm -p 8765:8765 celesta-studio-demo   # http://localhost:8765/
+```

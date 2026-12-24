@@ -1,0 +1,18 @@
+# Render Blueprint for the public celesta Studio demo (synthetic sample data only).
+# Connect this repository in Render ("New > Blueprint") to create the service; nothing
+# here deploys until a maintainer does that. Free instances sleep when idle, so the
+# first visit after a quiet spell takes a few seconds.
+services:
+  - type: web
+    name: celesta-studio-demo
+    runtime: docker
+    dockerfilePath: ./deploy/studio-demo/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /healthz
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - src/**
+        - pyproject.toml
+        - deploy/studio-demo/**

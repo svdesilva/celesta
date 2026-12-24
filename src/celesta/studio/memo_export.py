@@ -91,12 +91,14 @@ async def decide(
 
 
 @router.post("/memo/sample")
-def decide_sample(request: Request) -> RedirectResponse:
+def decide_sample(request: Request, use_calibration: bool = Form(False)) -> RedirectResponse:
     store = get_store(request)
+    pairs = current_pairs(store)[0] if use_calibration else None
     store.decision = run_gate(
         parse_config((SAMPLE_GATE_DIR / "celesta.yml").read_text(encoding="utf-8")),
         parse_gate_results((SAMPLE_GATE_DIR / "baseline.jsonl").read_text(encoding="utf-8")),
         parse_gate_results((SAMPLE_GATE_DIR / "candidate.jsonl").read_text(encoding="utf-8")),
+        calibration_pairs=pairs or None,
     )
     return RedirectResponse("/memo", status_code=303)
 

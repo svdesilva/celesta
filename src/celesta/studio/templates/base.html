@@ -15,11 +15,18 @@
       {% endfor %}
     </nav>
   </header>
+  {% if demo %}
+  <p class="demo-banner" role="note">
+    Public demo: every page uses synthetic sample data, and uploads are off.
+    To use your own files, run <code>pip install "celesta[studio]"</code> and <code>celesta studio</code>.
+  </p>
+  {% endif %}
   <main>
     {% block content %}{% endblock %}
   </main>
   <footer>
-    celesta {{ version }} · runs locally, keeps data in memory only ·
+    celesta {{ version }} ·
+    {% if demo %}public demo, synthetic data only, your session is kept in memory for up to a day{% else %}runs locally, keeps data in memory only{% endif %} ·
     <a href="https://svdesilva.github.io/celesta/">docs</a>
   </footer>
 </body>

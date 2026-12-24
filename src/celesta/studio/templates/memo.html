@@ -9,6 +9,7 @@
 
 {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
 
+{% if not demo %}
 <form method="post" action="/memo" enctype="multipart/form-data" class="card memo-form">
   <div class="upload">
     <label>Baseline results (JSON or JSONL) <input type="file" name="baseline" required></label>
@@ -24,7 +25,12 @@
   {% endif %}
   <button type="submit">Run the gate</button>
 </form>
+{% endif %}
 <form method="post" action="/memo/sample" class="inline">
+  {% if pairs|length >= 2 %}
+  <label class="check"><input type="checkbox" name="use_calibration" value="true">
+    With the judge check ({{ pairs|length }} pairs from {{ pairs_source }})</label>
+  {% endif %}
   <button type="submit" class="secondary">Use the example files</button>
 </form>
 
