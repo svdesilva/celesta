@@ -68,6 +68,7 @@ A JSONL file (one object per line) or a JSON array, one record per test case:
 | `passed` | no | Defaults to `score >= pass_threshold` and no veto. |
 | `veto` | no | Also read as `veto_triggered`. Defaults to `false`. |
 | `latency_ms`, `cost_usd` | no | Read from the candidate file for the latency and cost budgets. |
+| `segment` | no | Segment name (language, tier, task type) for the `segment_non_regression` check. Taken from the baseline row, else the candidate row. |
 
 Other fields are ignored. When both files hold the same `sample_id`s, candidate rows are
 matched to baseline rows by id and the bootstrap is paired. Files of different lengths run

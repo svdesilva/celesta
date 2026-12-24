@@ -95,6 +95,20 @@
           "title": "Require Adequate Sample",
           "type": "boolean"
         },
+        "max_segment_regression": {
+          "default": 0.05,
+          "description": "segment_non_regression: a segment fails when its Bonferroni-adjusted CI is entirely below 0 and its mean delta is below -this.",
+          "exclusiveMinimum": 0.0,
+          "title": "Max Segment Regression",
+          "type": "number"
+        },
+        "min_segment_size": {
+          "default": 20,
+          "description": "Segments with fewer paired samples are reported, not judged.",
+          "minimum": 2,
+          "title": "Min Segment Size",
+          "type": "integer"
+        },
         "correct_pass_rate_for_judge": {
           "default": false,
           "description": "If true and a calibration report is given, rubric_pass_rate uses the judge-corrected pass rate instead of the observed one.",

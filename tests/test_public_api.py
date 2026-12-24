@@ -48,6 +48,7 @@ FROZEN_API: dict[str, tuple[str, ...]] = {
         "SPRTResult",
         "SPRTStatus",
         "SPRTTest",
+        "SegmentResult",
         "Verdict",
         "bootstrap_compare",
         "pareto_frontier",

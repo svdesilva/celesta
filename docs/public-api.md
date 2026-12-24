@@ -20,7 +20,7 @@ docstring and fully annotated signatures, and the package ships a `py.typed` mar
 | `celesta.rubrics` | `Rubric`, `Criterion`, `CriterionScorer`, `CriterionResult`, `EvalSample`, `EvalResult`, `JudgeVerdict` |
 | `celesta.policies` | `PolicySet`, `PolicyEngine`, `PolicyReport`, `PolicyViolation`, `ToolRule`, `BudgetPolicy`, `DecisionAction` |
 | `celesta.calibration` | `JudgeCalibrator`, `CalibrationPair`, `CalibrationReport`, `ReliabilityBin`, `SliceCalibration` |
-| `celesta.gates` | `PromotionGate`, `GateThresholds`, `GateConfig`, `GateDecision`, `GateCheck`, `bootstrap_compare`, `BootstrapResult`, `SPRTTest`, `SPRTResult`, `pareto_frontier`, `ModelCandidate`, `ParetoPoint`, `Verdict`, `SPRTStatus` |
+| `celesta.gates` | `PromotionGate`, `GateThresholds`, `GateConfig`, `GateDecision`, `GateCheck`, `bootstrap_compare`, `BootstrapResult`, `SPRTTest`, `SPRTResult`, `pareto_frontier`, `ModelCandidate`, `ParetoPoint`, `SegmentResult`, `Verdict`, `SPRTStatus` |
 | `celesta.adapters` | `JudgeBackend`, `LLMJudgeScorer`, `MockJudgeBackend`, `OpenAIJudgeBackend`, `AnthropicJudgeBackend`, `GeminiJudgeBackend`, `parse_judge_json` |
 
 The `Literal` aliases (`Verdict`, `SPRTStatus`, `DecisionAction`, `SpanKind`, `SpanStatus`)

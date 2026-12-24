@@ -93,6 +93,7 @@ Every check is a blocker unless noted. Optional checks run only when their input
 | `statistical_non_regression` | bootstrap `ci_low ≥ -max_regression` and `mean_delta ≥ min_lift` | always |
 | `rubric_pass_rate` | candidate pass rate ≥ `min_pass_rate`; the judge-corrected rate if `correct_pass_rate_for_judge=True` and `calibration` is given | always |
 | `sample_size` | sample count ≥ the count needed for `min_power` against `max_regression`; a warning unless `require_adequate_sample=True` | `min_power` set and `max_regression > 0` |
+| `segment_non_regression` | no segment has a Bonferroni-adjusted CI entirely below 0 **and** a mean drop larger than `max_segment_regression` | `segments` |
 | `hard_veto_rate` | candidate veto rate ≤ `max_veto_rate` | always |
 | `policy_guardrails` | denied traces ≤ `max_policy_denies` | `policy_reports` |
 | `judge_calibration` | `calibration.is_trustworthy` (a warning if `require_calibrated_judge=False`) | `calibration` |
@@ -101,6 +102,61 @@ Every check is a blocker unless noted. Optional checks run only when their input
 
 The verdict is `SHIP` when no blocker fails. Otherwise it is `ROLLBACK` if the whole CI is
 below zero or the veto rate exceeds `max(0.05, max_veto_rate)`, and `HOLD` if not.
+
+## Per-segment checks
+
+An overall improvement can hide a segment that got much worse: English up 3 points, Spanish
+down 10. Pass `segments`, a mapping from `sample_id` to a segment name, and the gate compares
+each segment on its own:
+
+```python
+import numpy as np
+
+from celesta import EvalResult, PromotionGate
+
+rng = np.random.default_rng(0)
+
+
+def result(sample_id: str, score: float) -> EvalResult:
+    return EvalResult(
+        sample_id=sample_id,
+        rubric_name="r",
+        rubric_version="1",
+        overall_score=score,
+        passed=True,
+        veto_triggered=False,
+        confidence=1.0,
+        criteria=[],
+    )
+
+
+baseline, candidate, segments = [], [], {}
+for lang, n, delta in [("en", 400, 0.03), ("es", 60, -0.10)]:
+    for i in range(n):
+        sid = f"{lang}-{i}"
+        score = float(rng.uniform(0.7, 0.9))
+        baseline.append(result(sid, score))
+        candidate.append(result(sid, score + delta + float(rng.normal(0, 0.03))))
+        segments[sid] = lang
+
+decision = PromotionGate().evaluate("multilingual-v2", baseline, candidate, segments=segments)
+assert decision.verdict == "HOLD"
+assert [s.segment for s in decision.segments if s.regressed] == ["es"]
+```
+
+How it decides:
+
+- Samples are paired by `sample_id`; ones missing from either run are left out.
+- Segments with fewer than `min_segment_size` paired samples are listed as too small and
+  not judged.
+- Each judged segment gets a paired bootstrap CI at `alpha / k` for `k` judged segments
+  (Bonferroni), so checking ten segments doesn't give ten chances of a false alarm.
+- A segment **regressed** when its whole adjusted CI is below zero *and* its mean drop is
+  larger than `max_segment_regression`: a real drop that also matters. A noisy dip whose CI
+  still includes zero, or a small but certain drop, doesn't hold the release.
+
+The memo adds a Segments table, and `GateDecision.segments` holds a `SegmentResult` per
+segment. From the CLI, add a `segment` field to the result rows.
 
 ## Is the eval set big enough?
 

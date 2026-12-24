@@ -39,6 +39,8 @@ thresholds:
 | `max_policy_denies` | integer ≥ 0 | `0` | `policy_guardrails` (Python API only for now). |
 | `min_power` | number in (0, 1) or `null` | `0.8` | `sample_size`: power the eval set needs against a `max_regression`-sized drop. `null` disables the check. |
 | `require_adequate_sample` | boolean | `false` | Whether a failing `sample_size` check blocks or only warns. |
+| `max_segment_regression` | number > 0 | `0.05` | `segment_non_regression`: a segment fails when its adjusted CI is below 0 and its drop exceeds this. Runs when rows carry `segment`. |
+| `min_segment_size` | integer ≥ 2 | `20` | Segments with fewer paired samples are listed, not judged. |
 | `correct_pass_rate_for_judge` | boolean | `false` | `rubric_pass_rate` uses the judge-corrected pass rate when `--calibration` is given. |
 
 How each check decides, and how the verdict follows from the checks, is in the

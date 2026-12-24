@@ -48,7 +48,7 @@ Item numbers are stable IDs, not order: work follows the order of the list.
 - [x] 23 `docs/gate-guide`: guide page for adopting the action in another repo
 - [x] 39 `feat/gate-judge-corrected-pass-rate`: correct the candidate pass rate for the judge's measured false-pass/false-fail rates (Rogan-Gladen); show it in the memo and optionally gate on it
 - [x] 40 `feat/gate-sample-size`: flag eval sets too small to detect a `max_regression`-sized drop, and report the sample size needed
-- [ ] 41 `feat/gate-segment-checks`: per-segment non-regression with a multiple-comparison correction, so one regressed segment holds the release
+- [x] 41 `feat/gate-segment-checks`: per-segment non-regression with a multiple-comparison correction, so one regressed segment holds the release
 - [ ] 24 `release/v0.3.0`
 
 ## v0.4.0: celesta Studio (deferred)
