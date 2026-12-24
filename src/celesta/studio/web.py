@@ -22,6 +22,7 @@ TEMPLATES = Jinja2Templates(directory=str(_HERE / "templates"))
 NAV: list[tuple[str, str, str]] = [
     ("home", "/", "Home"),
     ("traces", "/traces", "Traces"),
+    ("label", "/label", "Label"),
 ]
 
 
