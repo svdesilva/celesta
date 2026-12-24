@@ -1,4 +1,9 @@
-"""celesta: Composable reliability, calibration, and ship gates for production AI systems."""
+"""celesta: Composable reliability, calibration, and ship gates for production AI systems.
+
+The names in ``celesta.__all__`` are the stable, typed public API: they follow semantic
+versioning and are pinned by ``tests/test_public_api.py``. Names reachable only through a
+submodule are provisional and may change in a minor release. See ``docs/public-api.md``.
+"""
 
 from __future__ import annotations
 
@@ -29,7 +34,9 @@ from celesta.gates import (
     PromotionGate,
     SegmentResult,
     SPRTResult,
+    SPRTStatus,
     SPRTTest,
+    Verdict,
     bootstrap_compare,
     pareto_frontier,
 )
@@ -37,6 +44,7 @@ from celesta.langfuse import load_langfuse
 from celesta.otel import load_otel_genai
 from celesta.policies import (
     BudgetPolicy,
+    DecisionAction,
     PolicyEngine,
     PolicyReport,
     PolicySet,
@@ -46,6 +54,7 @@ from celesta.policies import (
 from celesta.rubrics import (
     Criterion,
     CriterionResult,
+    CriterionScorer,
     EvalResult,
     EvalSample,
     JudgeVerdict,
@@ -54,6 +63,8 @@ from celesta.rubrics import (
 from celesta.traces import (
     LoopFinding,
     Span,
+    SpanKind,
+    SpanStatus,
     TraceDiagnostics,
     TraceGraph,
     cluster_traces,
@@ -69,6 +80,8 @@ __all__ = [
     "CalibrationReport",
     "Criterion",
     "CriterionResult",
+    "CriterionScorer",
+    "DecisionAction",
     "EvalResult",
     "EvalSample",
     "GateCheck",
@@ -93,13 +106,17 @@ __all__ = [
     "ReliabilityBin",
     "Rubric",
     "SPRTResult",
+    "SPRTStatus",
     "SPRTTest",
     "SegmentResult",
     "SliceCalibration",
     "Span",
+    "SpanKind",
+    "SpanStatus",
     "ToolRule",
     "TraceDiagnostics",
     "TraceGraph",
+    "Verdict",
     "__version__",
     "bootstrap_compare",
     "cluster_traces",

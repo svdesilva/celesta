@@ -32,7 +32,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   baseline rows by `sample_id`; `--calibration` adds the judge check. Exits 0 on `SHIP`, 1 on
   `HOLD`/`ROLLBACK`, 2 on invalid input. Documented in `docs/cli.md`, with a synthetic example
   in `examples/gate/`.
-- `GateConfig`: pydantic schema for the `celesta.yml` gate config (`release`, `pass_threshold`,
+- `docs/releases/retro.md`: retro memo across every release decision so far (0.1.0, 0.2.0,
+  0.2.1, folding 0.1.1 into 0.2.0, publish switches, deferring Studio, the
+  playground), drawn from the repository record. A test checks that its releases and dates
+  match the changelog and its links resolve.
+- Typed public API freeze: `celesta.__all__` is the stable surface, pinned by
+  `tests/test_public_api.py` (names, `Literal` values, docstrings, fully annotated signatures,
+  `py.typed`). Every submodule now declares `__all__`. New `docs/public-api.md` page lists what
+  is stable, what is provisional and how the API changes.
+- Re-exported from `celesta`: the `CriterionScorer` protocol and the `Verdict`, `SPRTStatus`,
+  `DecisionAction`, `SpanKind` and `SpanStatus` `Literal` aliases.
+- `GateConfig` (exported from `celesta`): pydantic schema for the `celesta.yml` gate config (`release`, `pass_threshold`,
   `seed`, `thresholds`), with `GateConfig.from_yaml()`. `celesta gate` now validates its config
   with it. The JSON Schema is published at `docs/schemas/celesta-gate.schema.json` for editor
   completion, a test keeps it in sync, and `docs/gate-config.md` documents every key.
