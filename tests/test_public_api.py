@@ -39,6 +39,7 @@ FROZEN_API: dict[str, tuple[str, ...]] = {
     "gates": (
         "BootstrapResult",
         "GateCheck",
+        "GateConfig",
         "GateDecision",
         "GateThresholds",
         "ModelCandidate",

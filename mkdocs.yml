@@ -63,6 +63,7 @@ nav:
   - Statistics: statistics.md
   - Command line: cli.md
   - Public API: public-api.md
+  - Gate config: gate-config.md
   - Primitives:
       - Traces: api/traces.md
       - Langfuse import: api/langfuse.md

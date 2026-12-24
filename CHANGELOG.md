@@ -29,6 +29,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is stable, what is provisional and how the API changes.
 - Re-exported from `celesta`: the `CriterionScorer` protocol and the `Verdict`, `SPRTStatus`,
   `DecisionAction`, `SpanKind` and `SpanStatus` `Literal` aliases.
+- `GateConfig` (exported from `celesta`): pydantic schema for the `celesta.yml` gate config (`release`, `pass_threshold`,
+  `seed`, `thresholds`), with `GateConfig.from_yaml()`. `celesta gate` now validates its config
+  with it. The JSON Schema is published at `docs/schemas/celesta-gate.schema.json` for editor
+  completion, a test keeps it in sync, and `docs/gate-config.md` documents every key.
+
+### Changed
+- `GateThresholds` now rejects unknown fields and out-of-range values (for example
+  `min_pass_rate` outside [0, 1] or a negative `max_regression`) instead of ignoring or
+  accepting them.
 
 ## [0.2.1] - 2026-12-12
 
