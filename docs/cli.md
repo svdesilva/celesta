@@ -1,0 +1,75 @@
+# Command line
+
+Installing celesta puts a `celesta` command on your path:
+
+```bash
+celesta trace path/to/traces.jsonl               # trace diagnostics table
+celesta policy policy.yaml path/to/traces.jsonl  # audit traces against a PolicySet
+celesta calibrate pairs.json --threshold 0.75    # judge-vs-human calibration
+celesta gate celesta.yml baseline.jsonl candidate.jsonl  # SHIP / HOLD / ROLLBACK
+```
+
+## `celesta gate`
+
+Runs [`PromotionGate`](api/gates.md) on per-sample results for what is live (the baseline)
+and for the change you want to ship (the candidate), and writes the decision memo.
+
+```bash
+celesta gate examples/gate/celesta.yml \
+  examples/gate/baseline.jsonl examples/gate/candidate.jsonl \
+  --markdown memo.md --json decision.json
+```
+
+| Option | Effect |
+|---|---|
+| `--markdown PATH` | Write the Markdown memo to `PATH` (`-` for stdout). |
+| `--json PATH` | Write the full `GateDecision` as JSON to `PATH` (`-` for stdout). |
+| `--calibration PAIRS` | JSON list of `CalibrationPair` objects; adds the `judge_calibration` check. |
+| `--release NAME` | Release name for the memo, overriding `release` in the config. |
+
+With neither `--markdown` nor `--json`, the memo goes to stdout. A one-line verdict summary
+always goes to stderr, so `--json -` gives clean JSON to pipe into other tools.
+
+**Exit codes:** `0` for `SHIP`, `1` for `HOLD` or `ROLLBACK`, `2` for invalid input (a
+missing file, an unknown config key, a malformed record). A CI step can fail on anything
+but `SHIP` without parsing the output.
+
+### Config file
+
+YAML (or JSON). Every key is optional; unknown keys are rejected so a typo cannot silently
+loosen the gate.
+
+```yaml
+release: summarizer-v2
+pass_threshold: 0.6   # a sample passes when score >= this and it has no veto
+seed: 42              # bootstrap seed, so the decision is reproducible
+thresholds:           # any GateThresholds field
+  min_pass_rate: 0.85
+  max_regression: 0.02
+  max_p95_latency_ms: 2500
+  max_mean_cost_usd: 0.01
+```
+
+`thresholds` takes the fields of `GateThresholds` (see the
+[gate checks table](api/gates.md#gate-checks)); anything left out keeps its default.
+
+### Result files
+
+A JSONL file (one object per line) or a JSON array, one record per test case:
+
+```json
+{"sample_id": "t001", "score": 0.86, "passed": true, "veto": false, "latency_ms": 1840, "cost_usd": 0.0041}
+```
+
+| Field | Required | Notes |
+|---|---|---|
+| `sample_id` | yes | Unique within the file. |
+| `score` | yes | Between 0 and 1. `overall_score` is accepted too, so serialized `EvalResult`s work as is. |
+| `passed` | no | Defaults to `score >= pass_threshold` and no veto. |
+| `veto` | no | Also read as `veto_triggered`. Defaults to `false`. |
+| `latency_ms`, `cost_usd` | no | Read from the candidate file for the latency and cost budgets. |
+
+Other fields are ignored. When both files hold the same `sample_id`s, candidate rows are
+matched to baseline rows by id and the bootstrap is paired. Files of different lengths run
+an unpaired bootstrap. Files of the same length with different ids are an error, since
+pairing them by position would compare unrelated cases.

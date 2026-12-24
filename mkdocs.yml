@@ -61,6 +61,7 @@ nav:
   - Overview: index.md
   - Architecture & Math: concepts.md
   - Statistics: statistics.md
+  - Command line: cli.md
   - Primitives:
       - Traces: api/traces.md
       - Langfuse import: api/langfuse.md
