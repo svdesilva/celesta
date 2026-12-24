@@ -88,3 +88,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .swatch { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 3px; vertical-align: -2px; }
 .swatch.crit { background: var(--crit); }
 .swatch.loop { background: var(--hold); }
+
+progress { width: 100%; height: 0.6rem; margin: 0.25rem 0 1rem; accent-color: var(--accent); }
+.sample h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 1rem 0 0.25rem; }
+.sample .text { color: var(--fg); white-space: pre-wrap; margin: 0; }
+.verdicts { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.25rem; }
+.verdicts .pass { background: var(--ship); border-color: var(--ship); color: #fff; }
+.verdicts .fail { background: var(--rollback); border-color: var(--rollback); color: #fff; }
+kbd { font: 0.75rem ui-monospace, monospace; border: 1px solid currentColor; border-radius: 3px; padding: 0 0.25rem; margin-left: 0.3rem; opacity: 0.8; }
+.sample { margin-bottom: 1.75rem; }

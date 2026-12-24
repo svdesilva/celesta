@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   export (or load the bundled synthetic support-ticket traces) to list every trace with spans,
   critical path, tokens, cost, errors and loops; each trace opens a timeline with the critical
   path highlighted, loop spans marked, errors shown inline, and cost and time by span kind.
+- Studio labeling (`/label`): load judged samples (JSON or JSONL with `sample_id`, the judge's
+  score and optional `input`, `output`, `judge_confidence`, `slice`) or a bundled synthetic
+  set, and label each one pass or fail (keys `P` / `F`) with the judge's score hidden until it
+  is labeled. Labels can be changed or cleared, and export as a `CalibrationPair` list
+  (`calibration_pairs.json`) that `celesta calibrate` and `celesta gate --calibration` read.
 
 ### Added
 - `segment_non_regression` gate check: pass `segments` (sample_id to segment name) to

@@ -7,7 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from celesta import __version__
-from celesta.studio import traces_view
+from celesta.studio import labeling, traces_view
 from celesta.studio.store import StudioStore
 from celesta.studio.web import STATIC_DIR, get_store, render
 
@@ -25,6 +25,7 @@ def create_app(store: StudioStore | None = None) -> FastAPI:
     app.state.store = store if store is not None else StudioStore()
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.include_router(traces_view.router)
+    app.include_router(labeling.router)
 
     @app.get("/", response_class=HTMLResponse)
     def home(request: Request) -> HTMLResponse:

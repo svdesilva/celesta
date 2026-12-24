@@ -97,6 +97,10 @@ Langfuse export, lists every trace with its critical path, tokens, cost, errors 
 opens each one as a timeline with the critical path and loop spans highlighted. "Use sample
 traces" loads three synthetic runs to try it.
 
+**Label** (`/label`) shows judged samples one at a time, without the judge's score, for
+you to mark pass or fail (keys `P` and `F`). "Download calibration pairs" saves your labels
+as a `CalibrationPair` list for `celesta calibrate` or `celesta gate --calibration`.
+
 Studio reads only the files you upload and keeps them in memory; stopping the process
 discards them. Without the extra installed, the command prints the install line and exits
 with code `2`.

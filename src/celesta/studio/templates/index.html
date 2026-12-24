@@ -16,6 +16,12 @@
     <p class="muted">{% if store.traces %}{{ store.traces|length }} trace(s) loaded{% else %}Nothing loaded{% endif %}</p>
     <a class="button" href="/traces">Open traces</a>
   </article>
+  <article class="card">
+    <h2>Label</h2>
+    <p>Mark judged samples pass or fail, blind to the judge's score, to build a calibration set.</p>
+    <p class="muted">{% if store.samples %}{{ store.labels|length }} of {{ store.samples|length }} labeled{% else %}Nothing loaded{% endif %}</p>
+    <a class="button" href="/label">Start labeling</a>
+  </article>
 </section>
 
 <form method="post" action="/reset" class="reset">
