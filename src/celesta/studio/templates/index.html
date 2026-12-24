@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>celesta Studio</h1>
+  <p class="lede">
+    Look at agent traces, label samples, check whether your judge can be trusted, and
+    write the ship/hold memo, all on your own machine. Every number comes from the
+    celesta library; Studio only reads the files you give it.
+  </p>
+</section>
+
+<section class="cards">
+  {% block steps %}
+  <article class="card">
+    <h2>Nothing loaded yet</h2>
+    <p>Studio is running. Each tool you open loads its own files.</p>
+  </article>
+  {% endblock %}
+</section>
+
+<form method="post" action="/reset" class="reset">
+  <button type="submit" class="secondary">Clear this session</button>
+</form>
+{% endblock %}

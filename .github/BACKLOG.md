@@ -51,19 +51,19 @@ Item numbers are stable IDs, not order: work follows the order of the list.
 - [x] 41 `feat/gate-segment-checks`: per-segment non-regression with a multiple-comparison correction, so one regressed segment holds the release
 - [x] 24 `release/v0.3.0`
 
-## v0.4.0: celesta Studio (deferred)
+## v0.4.0: celesta Studio
 
-On hold until the v0.3.0 GitHub Action has real users; decide go/no-go after v0.3.0.
+Taken off hold after v0.3.0 (2026-12-24).
 
-- [ ] 25 `feat/studio-skeleton` **(deferred)**: `celesta studio` command launching a minimal local web app (FastAPI + HTMX or Streamlit, optional `studio` extra)
-- [ ] 26 `feat/studio-trace-viewer` **(deferred)**: upload JSONL, render critical path, loops and cost
-- [ ] 27 `feat/studio-labeling` **(deferred)**: label samples pass/fail to build a calibration set
-- [ ] 28 `feat/studio-calibration-view` **(deferred)**: reliability diagram + kappa from labels
-- [ ] 29 `feat/studio-memo-export` **(deferred)**: export decision memo as Markdown
-- [ ] 30 `test/studio-e2e` **(deferred)**: end-to-end tests for the app
-- [ ] 31 `deploy/studio-demo` **(deferred)**: deploy config for a public demo with sample data only
-- [ ] 32 `docs/studio-guide` **(deferred)**
-- [ ] 33 `release/v0.4.0` **(deferred)**
+- [x] 25 `feat/studio-skeleton`: `celesta studio` command launching a minimal local web app (FastAPI + HTMX or Streamlit, optional `studio` extra)
+- [ ] 26 `feat/studio-trace-viewer`: upload JSONL, render critical path, loops and cost
+- [ ] 27 `feat/studio-labeling`: label samples pass/fail to build a calibration set
+- [ ] 28 `feat/studio-calibration-view`: reliability diagram + kappa from labels
+- [ ] 29 `feat/studio-memo-export`: export decision memo as Markdown
+- [ ] 30 `test/studio-e2e`: end-to-end tests for the app
+- [ ] 31 `deploy/studio-demo`: deploy config for a public demo with sample data only
+- [ ] 32 `docs/studio-guide`
+- [ ] 33 `release/v0.4.0`
 
 ## v0.5.0: Launch
 

@@ -7,6 +7,7 @@ celesta trace path/to/traces.jsonl               # trace diagnostics table
 celesta policy policy.yaml path/to/traces.jsonl  # audit traces against a PolicySet
 celesta calibrate pairs.json --threshold 0.75    # judge-vs-human calibration
 celesta gate celesta.yml baseline.jsonl candidate.jsonl  # SHIP / HOLD / ROLLBACK
+celesta studio                                   # local web app (studio extra)
 ```
 
 ## `celesta gate`
@@ -74,3 +75,23 @@ Other fields are ignored. When both files hold the same `sample_id`s, candidate 
 matched to baseline rows by id and the bootstrap is paired. Files of different lengths run
 an unpaired bootstrap. Files of the same length with different ids are an error, since
 pairing them by position would compare unrelated cases.
+
+## `celesta studio`
+
+Starts celesta Studio, a small web app that runs on your machine. It needs the optional
+`studio` extra (FastAPI, Uvicorn and Jinja2):
+
+```bash
+pip install "celesta[studio]"
+celesta studio            # http://127.0.0.1:8765/, opens a browser window
+```
+
+| Option | Effect |
+|---|---|
+| `--host HOST` | Interface to bind. The default, `127.0.0.1`, is reachable only from this machine. |
+| `--port PORT` | Port to listen on (default `8765`). |
+| `--no-browser` | Do not open a browser window. |
+
+Studio reads only the files you upload and keeps them in memory; stopping the process
+discards them. Without the extra installed, the command prints the install line and exits
+with code `2`.

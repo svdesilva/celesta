@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.3.0] - 2026-12-24
 
 ### Added
+- celesta Studio skeleton: `celesta studio [--host] [--port] [--no-browser]` starts a local
+  FastAPI app (new optional `studio` extra: FastAPI, Uvicorn, Jinja2, python-multipart) with
+  a home page, a session reset and `/healthz`. State is kept in memory only. Without the
+  extra, the command prints the install line and exits 2. `celesta.studio.create_app()`
+  builds the app for embedding and tests.
+
+### Added
 - `segment_non_regression` gate check: pass `segments` (sample_id to segment name) to
   `PromotionGate.evaluate`, or a `segment` field on `celesta gate` result rows, and each
   segment with at least `min_segment_size` paired samples gets its own paired bootstrap CI
