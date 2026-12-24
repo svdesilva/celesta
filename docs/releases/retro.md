@@ -79,9 +79,10 @@ gate it demonstrates. It is not Studio and does not change the Studio decision.
   The dogfood gate (#22) and the decision archive (#23) are open; the first archived
   decision should be 0.3.0's (item 24), and this retro should read from that archive at
   v0.5.0.
-- **Shorten the review queue.** As of 2026-12-24, ten backlog PRs are open. The v0.3.0 work
-  is a chain of stacked PRs rooted at `celesta gate` (#17), so nothing in v0.3.0 can merge
-  before #17 does. Reviewing #17 first unblocks the most.
+- **Keep the review queue short.** The v0.3.0 work was built as a chain of stacked PRs
+  (#17 onward), and the 0.2.1 release sat behind it for twelve days. Stacks deeper than two
+  or three PRs are slow to review and need every base re-merged after each merge; reviewing
+  from the root of a stack first unblocks the most.
 - **Date a release when it ships.** 0.2.1 waited twelve days for review, picked up work
   that merged after its notes were written, and kept the date the release PR was opened.
   Setting the date when the release is merged and tagged, and tagging promptly, keeps the
