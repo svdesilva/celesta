@@ -12,7 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   folding 0.1.1 into 0.2.0, the 0.2.1 patch, publish switches, deferring Studio, the
   playground), drawn from the repository record. A test checks that its releases and dates
   match the changelog and its links resolve.
-- Ship-gate playground (`playground/`): a static page that runs the promotion gate and judge calibration in the browser, with four synthetic scenarios, a bootstrap chart, a copyable decision memo and share links. A CI job checks its verdicts against the Python package. `netlify.toml` publishes it.
+
+## [0.2.1] - 2026-12-12
+
+### Added
+- Ship-gate playground (`playground/`): a static page that runs the promotion gate and judge
+  calibration in the browser, with four synthetic scenarios, a bootstrap chart, a copyable
+  decision memo and share links. A CI job checks its verdicts against the Python package.
+  `netlify.toml` publishes it.
 - `examples/calibration_noisy_judge.py`: judge calibration demo on the public `noisy_judge_v1`
   set. Reports raw agreement, Cohen's kappa, ECE and false-pass/false-fail rates with row-level
   bootstrap 95% CIs, annotator-vs-annotator kappa for context, per-slice metrics and the
@@ -22,6 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exits 1, listing each changed, missing or new metric, if the results drift from the committed
   `results.json` (absolute tolerance `1e-5`, configurable with `--tolerance`). A new
   `benchmarks` CI job runs it, plus `build_noisy_dataset.py --check`, on every push and PR.
+- `docs/statistics.md`: concepts page on the paired bootstrap CI, Wald's SPRT and ECE, with the
+  formulas as implemented, how the gate uses each one, and their assumptions and caveats. Its
+  worked examples run in CI. The docs site now loads MathJax so formulas render.
 
 - `docs/blog/why-ship-gates-need-statistics.md`: launch write-up on why release gates need
   statistics. Simulations show a "mean went up" rule shipping a 4-point regression 20.5% of
@@ -53,9 +63,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   accessibility, best practices and SEO 100.
 - `benchmarks/run_benchmarks.py` imports matplotlib lazily with the headless `Agg` backend and
   takes an output directory for its plots.
-- `docs/statistics.md`: concepts page on the paired bootstrap CI, Wald's SPRT and ECE, with the
-  formulas as implemented, how the gate uses each one, and their assumptions and caveats. Its
-  worked examples run in CI. The docs site now loads MathJax so formulas render.
 
 ## [0.2.0] - 2026-12-09
 
