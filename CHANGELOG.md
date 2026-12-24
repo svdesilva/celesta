@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a home page, a session reset and `/healthz`. State is kept in memory only. Without the
   extra, the command prints the install line and exits 2. `celesta.studio.create_app()`
   builds the app for embedding and tests.
+- Studio trace viewer (`/traces`): upload a celesta span JSONL, OpenTelemetry GenAI or Langfuse
+  export (or load the bundled synthetic support-ticket traces) to list every trace with spans,
+  critical path, tokens, cost, errors and loops; each trace opens a timeline with the critical
+  path highlighted, loop spans marked, errors shown inline, and cost and time by span kind.
 
 ### Added
 - `segment_non_regression` gate check: pass `segments` (sample_id to segment name) to

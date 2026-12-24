@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Traces · celesta Studio{% endblock %}
+{% block content %}
+<h1>Traces</h1>
+<p class="lede">Upload a trace export to see each run's critical path, retry loops, errors and cost.</p>
+
+{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+
+<div class="toolbar">
+  <form method="post" action="/traces" enctype="multipart/form-data" class="upload">
+    <label>File <input type="file" name="file" required></label>
+    <label>Format
+      <select name="fmt">
+        {% for key, label in formats.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <button type="submit">Load traces</button>
+  </form>
+  <form method="post" action="/traces/sample">
+    <button type="submit" class="secondary">Use sample traces</button>
+  </form>
+</div>
+
+{% if summaries %}
+<p class="muted">{{ summaries|length }} trace(s) from {{ store.trace_source }}</p>
+<div class="table-wrap">
+<table>
+  <thead><tr>
+    <th>Trace</th><th class="num">Spans</th><th class="num">Critical path (ms)</th>
+    <th class="num">Tokens</th><th class="num">Cost ($)</th><th class="num">Errors</th>
+    <th class="num">Blocked</th><th class="num">Loops</th>
+  </tr></thead>
+  <tbody>
+  {% for d in summaries %}
+  <tr>
+    <td><a href="/traces/{{ d.trace_id|urlencode }}">{{ d.trace_id }}</a></td>
+    <td class="num">{{ d.span_count }}</td>
+    <td class="num">{{ "%.1f"|format(d.critical_path_ms) }}</td>
+    <td class="num">{{ d.total_input_tokens + d.total_output_tokens }}</td>
+    <td class="num">{{ "%.4f"|format(d.total_cost_usd) }}</td>
+    <td class="num">{{ d.error_count }}</td>
+    <td class="num">{{ d.blocked_count }}</td>
+    <td class="num">{{ d.loops|length }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="muted">No traces loaded.</p>
+{% endif %}
+{% endblock %}
