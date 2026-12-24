@@ -10,6 +10,16 @@ from typing import Any, Protocol, runtime_checkable
 
 from celesta.rubrics import Criterion, EvalSample, JudgeVerdict
 
+__all__ = [
+    "AnthropicJudgeBackend",
+    "GeminiJudgeBackend",
+    "JudgeBackend",
+    "LLMJudgeScorer",
+    "MockJudgeBackend",
+    "OpenAIJudgeBackend",
+    "parse_judge_json",
+]
+
 
 @runtime_checkable
 class JudgeBackend(Protocol):

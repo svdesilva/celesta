@@ -64,8 +64,8 @@ On hold until the v0.3.0 GitHub Action has real users; decide go/no-go after v0.
 
 ## v0.5.0: Launch
 
-- [ ] 34 `refactor/public-api-freeze`: define and test the typed public API in `celesta.__all__`
+- [x] 34 `refactor/public-api-freeze`: define and test the typed public API in `celesta.__all__`
 - [ ] 35 `perf/trace-bench`: benchmark trace analysis on 10k-span traces; document numbers
 - [x] 36 `docs/launch-post`: write-up in `docs/blog/` on why ship gates need statistics
-- [ ] 37 `docs/retro-memo`: retro memo across all release decisions
+- [x] 37 `docs/retro-memo`: retro memo across all release decisions
 - [ ] 38 `release/v0.5.0`
