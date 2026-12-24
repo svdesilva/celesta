@@ -7,14 +7,21 @@ import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
+import yaml
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, ValidationError
 from rich.console import Console
 from rich.table import Table
 
 from celesta import __version__
-from celesta.calibration import CalibrationPair, JudgeCalibrator
+from celesta.calibration import CalibrationPair, CalibrationReport, JudgeCalibrator
+from celesta.gates import GateThresholds, PromotionGate
 from celesta.policies import PolicyEngine, PolicySet
+from celesta.rubrics import EvalResult
 from celesta.traces import TraceGraph
+
+_GATE_CONFIG_KEYS = {"release", "pass_threshold", "seed", "thresholds"}
 
 
 def _cmd_trace(args: argparse.Namespace, console: Console) -> int:
@@ -82,6 +89,166 @@ def _cmd_calibrate(args: argparse.Namespace, console: Console) -> int:
     return 0 if report.is_trustworthy else 1
 
 
+class GateResultRecord(BaseModel):
+    """One per-sample row of a `celesta gate` result file.
+
+    Only ``sample_id`` and ``score`` (or ``overall_score``) are required. Without ``passed``,
+    a sample passes when its score clears the config's ``pass_threshold`` and it has no veto.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    sample_id: str
+    score: float = Field(ge=0.0, le=1.0, validation_alias=AliasChoices("score", "overall_score"))
+    passed: bool | None = None
+    veto_triggered: bool = Field(
+        default=False, validation_alias=AliasChoices("veto_triggered", "veto")
+    )
+    latency_ms: float | None = Field(default=None, ge=0.0)
+    cost_usd: float | None = Field(default=None, ge=0.0)
+
+
+def load_gate_config(path: Path) -> dict[str, Any]:
+    """Read a YAML (or JSON) gate config and check its top-level keys."""
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if not isinstance(raw, dict):
+        raise ValueError(f"{path}: gate config must be a mapping, got {type(raw).__name__}.")
+    unknown = sorted(set(raw) - _GATE_CONFIG_KEYS)
+    if unknown:
+        raise ValueError(
+            f"{path}: unknown gate config key(s) {unknown}; "
+            f"expected some of {sorted(_GATE_CONFIG_KEYS)}."
+        )
+    thresholds = raw.get("thresholds") or {}
+    if not isinstance(thresholds, dict):
+        raise ValueError(f"{path}: 'thresholds' must be a mapping.")
+    unknown_t = sorted(set(thresholds) - set(GateThresholds.model_fields))
+    if unknown_t:
+        raise ValueError(f"{path}: unknown threshold(s) {unknown_t}.")
+    pass_threshold = raw.get("pass_threshold", 0.75)
+    if isinstance(pass_threshold, bool) or not isinstance(pass_threshold, int | float):
+        raise ValueError(f"{path}: 'pass_threshold' must be a number, got {pass_threshold!r}.")
+    if not 0.0 <= pass_threshold <= 1.0:
+        raise ValueError(f"{path}: 'pass_threshold' must be between 0 and 1.")
+    return raw
+
+
+def load_gate_results(path: Path) -> list[GateResultRecord]:
+    """Read per-sample results from a JSON array or a JSONL file."""
+    text = path.read_text(encoding="utf-8").strip()
+    if not text:
+        raise ValueError(f"{path}: result file is empty.")
+    items: list[Any]
+    if text.startswith("["):
+        items = json.loads(text)
+    else:
+        items = [json.loads(line) for line in text.splitlines() if line.strip()]
+    records: list[GateResultRecord] = []
+    for index, item in enumerate(items, start=1):
+        try:
+            records.append(GateResultRecord.model_validate(item))
+        except ValidationError as exc:
+            raise ValueError(f"{path}: record {index} is invalid: {exc}") from exc
+    ids = [r.sample_id for r in records]
+    if len(set(ids)) != len(ids):
+        raise ValueError(f"{path}: sample_id values must be unique.")
+    return records
+
+
+def _align(
+    baseline: list[GateResultRecord], candidate: list[GateResultRecord]
+) -> list[GateResultRecord]:
+    """Order candidate rows like the baseline so the bootstrap pairs the same samples."""
+    base_ids = [r.sample_id for r in baseline]
+    by_id = {r.sample_id: r for r in candidate}
+    if set(base_ids) == set(by_id):
+        return [by_id[i] for i in base_ids]
+    if len(baseline) == len(candidate):
+        raise ValueError(
+            "Baseline and candidate have the same length but different sample_ids, so they "
+            "cannot be paired. Use the same sample_ids, or different lengths for an unpaired test."
+        )
+    return candidate
+
+
+def _to_eval_results(
+    records: Sequence[GateResultRecord], pass_threshold: float
+) -> list[EvalResult]:
+    return [
+        EvalResult(
+            sample_id=r.sample_id,
+            rubric_name="celesta-gate",
+            rubric_version="file",
+            overall_score=r.score,
+            passed=(
+                r.passed
+                if r.passed is not None
+                else (r.score >= pass_threshold and not r.veto_triggered)
+            ),
+            veto_triggered=r.veto_triggered,
+            confidence=1.0,
+            criteria=[],
+        )
+        for r in records
+    ]
+
+
+def _write(target: str, text: str) -> None:
+    if target == "-":
+        sys.stdout.write(text)
+    else:
+        Path(target).write_text(text, encoding="utf-8")
+
+
+def _cmd_gate(args: argparse.Namespace, console: Console) -> int:
+    err = Console(stderr=True)
+    if args.markdown == "-" and args.json == "-":
+        err.print("celesta gate: --markdown and --json cannot both write to stdout.", markup=False)
+        return 2
+    try:
+        config = load_gate_config(args.config)
+        thresholds = GateThresholds.model_validate(config.get("thresholds") or {})
+        pass_threshold = float(config.get("pass_threshold", 0.75))
+        baseline = load_gate_results(args.baseline)
+        candidate = _align(baseline, load_gate_results(args.candidate))
+        calibration: CalibrationReport | None = None
+        if args.calibration is not None:
+            raw = json.loads(args.calibration.read_text(encoding="utf-8"))
+            pairs = [CalibrationPair.model_validate(item) for item in raw]
+            calibration = JudgeCalibrator(pass_threshold=pass_threshold).evaluate(pairs)
+        latencies = [r.latency_ms for r in candidate if r.latency_ms is not None]
+        costs = [r.cost_usd for r in candidate if r.cost_usd is not None]
+        decision = PromotionGate(thresholds).evaluate(
+            args.release or str(config.get("release", "candidate")),
+            _to_eval_results(baseline, pass_threshold),
+            _to_eval_results(candidate, pass_threshold),
+            calibration=calibration,
+            candidate_latencies_ms=latencies or None,
+            candidate_costs_usd=costs or None,
+            seed=int(config.get("seed", 42)),
+        )
+    except (OSError, ValueError, ValidationError, yaml.YAMLError) as exc:
+        err.print(f"[red]celesta gate: {exc}[/red]", markup=True, highlight=False)
+        return 2
+
+    markdown_target = args.markdown
+    if markdown_target is None and args.json is None:
+        markdown_target = "-"
+    if markdown_target is not None:
+        _write(markdown_target, decision.to_markdown())
+    if args.json is not None:
+        _write(args.json, json.dumps(decision.model_dump(mode="json"), indent=2) + "\n")
+
+    failed = [c.name for c in decision.checks if not c.passed]
+    err.print(
+        f"celesta gate: {decision.verdict} for {decision.release_name} "
+        f"(failed checks: {', '.join(failed) if failed else 'none'})",
+        markup=False,
+        highlight=False,
+    )
+    return 0 if decision.verdict == "SHIP" else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Create the root CLI argument parser."""
     parser = argparse.ArgumentParser(
@@ -104,6 +271,38 @@ def build_parser() -> argparse.ArgumentParser:
     )
     cal_p.add_argument("--threshold", type=float, default=0.75, help="Binary pass threshold.")
 
+    gate_p = sub.add_parser(
+        "gate",
+        help="Decide SHIP / HOLD / ROLLBACK from a gate config and two result files.",
+        description=(
+            "Run the promotion gate on per-sample baseline and candidate results and emit the "
+            "decision memo as Markdown and/or JSON. Exit code: 0 SHIP, 1 HOLD or ROLLBACK, "
+            "2 invalid input."
+        ),
+    )
+    gate_p.add_argument("config", type=Path, help="Gate config (YAML or JSON).")
+    gate_p.add_argument("baseline", type=Path, help="Baseline results (JSON array or JSONL).")
+    gate_p.add_argument("candidate", type=Path, help="Candidate results (JSON array or JSONL).")
+    gate_p.add_argument(
+        "--calibration",
+        type=Path,
+        default=None,
+        help="Optional JSON list of CalibrationPair objects for the judge_calibration check.",
+    )
+    gate_p.add_argument("--release", default=None, help="Release name (overrides the config).")
+    gate_p.add_argument(
+        "--markdown",
+        metavar="PATH",
+        default=None,
+        help="Write the Markdown memo here ('-' for stdout; the default when --json is not set).",
+    )
+    gate_p.add_argument(
+        "--json",
+        metavar="PATH",
+        default=None,
+        help="Write the decision as JSON here ('-' for stdout).",
+    )
+
     return parser
 
 
@@ -119,6 +318,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_policy(args, console)
     if args.command == "calibrate":
         return _cmd_calibrate(args, console)
+    if args.command == "gate":
+        return _cmd_gate(args, console)
     parser.print_help()
     return 2
 
