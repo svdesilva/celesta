@@ -1,0 +1,135 @@
+name: celesta Gate
+description: >-
+  Decide SHIP / HOLD / ROLLBACK for an AI change from per-sample eval results, and write the
+  decision memo to the job summary.
+author: Sandesh de Silva
+branding:
+  icon: check-circle
+  color: purple
+
+inputs:
+  config:
+    description: Gate config file (`celesta.yml`, YAML or JSON).
+    required: true
+  baseline:
+    description: Baseline per-sample results (JSONL or a JSON array).
+    required: true
+  candidate:
+    description: Candidate per-sample results (JSONL or a JSON array).
+    required: true
+  calibration:
+    description: Optional JSON list of CalibrationPair objects; adds the judge_calibration check.
+    required: false
+    default: ""
+  release:
+    description: Release name for the memo, overriding `release` in the config.
+    required: false
+    default: ""
+  fail-on-hold:
+    description: Fail the step when the verdict is HOLD or ROLLBACK ("true" or "false").
+    required: false
+    default: "true"
+  summary:
+    description: Append the Markdown memo to the job summary ("true" or "false").
+    required: false
+    default: "true"
+  python-version:
+    description: Python version to run celesta with.
+    required: false
+    default: "3.12"
+  celesta-version:
+    description: >-
+      pip requirement for celesta (for example "celesta==0.3.0"). Empty installs celesta from
+      this action's own checkout, so the CLI matches the action ref you pinned.
+    required: false
+    default: ""
+
+outputs:
+  verdict:
+    description: SHIP, HOLD or ROLLBACK.
+    value: ${{ steps.gate.outputs.verdict }}
+  exit-code:
+    description: Exit code of `celesta gate` (0 SHIP, 1 HOLD or ROLLBACK, 2 invalid input).
+    value: ${{ steps.gate.outputs.exit-code }}
+  memo-path:
+    description: Path to the Markdown decision memo.
+    value: ${{ steps.gate.outputs.memo-path }}
+  json-path:
+    description: Path to the decision as JSON.
+    value: ${{ steps.gate.outputs.json-path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install celesta
+      id: install
+      shell: bash
+      env:
+        CELESTA_REQUIREMENT: ${{ inputs.celesta-version }}
+        CELESTA_ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        if [ -n "$CELESTA_REQUIREMENT" ]; then
+          python -m pip install --disable-pip-version-check "$CELESTA_REQUIREMENT"
+        else
+          python -m pip install --disable-pip-version-check "$CELESTA_ACTION_PATH"
+        fi
+        celesta --version
+
+    - name: Run celesta gate
+      id: gate
+      shell: bash
+      env:
+        CELESTA_CONFIG: ${{ inputs.config }}
+        CELESTA_BASELINE: ${{ inputs.baseline }}
+        CELESTA_CANDIDATE: ${{ inputs.candidate }}
+        CELESTA_CALIBRATION: ${{ inputs.calibration }}
+        CELESTA_RELEASE: ${{ inputs.release }}
+        CELESTA_FAIL_ON_HOLD: ${{ inputs.fail-on-hold }}
+        CELESTA_SUMMARY: ${{ inputs.summary }}
+      run: |
+        # GitHub runs bash with -e; turn it off so a HOLD (exit 1) still writes the summary.
+        set +e -uo pipefail
+        out_dir="${RUNNER_TEMP:-/tmp}/celesta-gate"
+        mkdir -p "$out_dir"
+        memo="$out_dir/memo.md"
+        decision="$out_dir/decision.json"
+        rm -f "$memo" "$decision"
+
+        args=("$CELESTA_CONFIG" "$CELESTA_BASELINE" "$CELESTA_CANDIDATE"
+              --markdown "$memo" --json "$decision")
+        if [ -n "$CELESTA_CALIBRATION" ]; then args+=(--calibration "$CELESTA_CALIBRATION"); fi
+        if [ -n "$CELESTA_RELEASE" ]; then args+=(--release "$CELESTA_RELEASE"); fi
+
+        celesta gate "${args[@]}"
+        status=$?
+        echo "exit-code=$status" >> "$GITHUB_OUTPUT"
+
+        if [ "$status" -gt 1 ] || [ ! -s "$decision" ]; then
+          echo "::error title=celesta gate::invalid input (exit $status), no decision was made; see the log above."
+          exit "$(( status > 1 ? status : 2 ))"
+        fi
+
+        verdict="$(python -c 'import json, sys; print(json.load(open(sys.argv[1]))["verdict"])' "$decision")"
+        {
+          echo "verdict=$verdict"
+          echo "memo-path=$memo"
+          echo "json-path=$decision"
+        } >> "$GITHUB_OUTPUT"
+
+        if [ "$CELESTA_SUMMARY" = "true" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          cat "$memo" >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+        if [ "$verdict" != "SHIP" ]; then
+          if [ "$CELESTA_FAIL_ON_HOLD" = "true" ]; then
+            echo "::error title=celesta gate::verdict is $verdict; see the decision memo in the job summary."
+            exit 1
+          fi
+          echo "::warning title=celesta gate::verdict is $verdict (fail-on-hold is off)."
+        fi
