@@ -83,3 +83,42 @@ Per-slice pass rates, annotator agreement and the file's SHA-256 are in
 [`noisy_judge_v1.summary.json`](https://github.com/svdesilva/celesta/blob/main/benchmarks/data/noisy_judge_v1.summary.json).
 Regenerate both files byte for byte with `python benchmarks/build_noisy_dataset.py`, or
 verify them without writing with `python benchmarks/build_noisy_dataset.py --check`.
+
+## 4. Trace Analysis on 10k-Span Traces
+
+`benchmarks/trace_bench.py` times `TraceGraph` construction and each diagnostic on three
+synthetic 10,000-span traces:
+
+- **`agent_loop`**: one long agent run, a root plus repeated `agent` turns that each hold an
+  `llm` call and one to three `tool`/`retrieval` calls, with tokens, costs and a few errors.
+- **`wide`**: one root with 9,999 direct children (maximal fan-out).
+- **`tree`**: a complete 4-ary tree of nested sub-agents.
+
+```bash
+python benchmarks/trace_bench.py            # Markdown table on stdout
+python benchmarks/trace_bench.py --json out.json --spans 10000 --repeats 5
+```
+
+Median of 5 runs, in milliseconds (celesta 0.2.0, Python 3.13, Linux x86_64, 2 vCPUs):
+
+| Shape | Spans | Depth | Loops | `build_graph` | `critical_path` | `max_depth` | `detect_loops` | `fingerprint` | `diagnose` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `agent_loop` | 10,000 | 3 | 42 | 4.6 | 8.6 | 2.7 | 15.7 | 1.2 | 31.5 |
+| `wide` | 10,000 | 2 | 0 | 2.3 | 4.9 | 1.7 | 12.9 | 0.9 | 24.0 |
+| `tree` | 10,000 | 8 | 0 | 2.9 | 7.4 | 2.8 | 12.9 | 1.0 | 26.9 |
+
+A full `diagnose()` on a 10k-span trace takes about 25–35 ms, so trace analysis is not the
+bottleneck in an eval or CI run; `detect_loops` is the largest single cost. Validating the
+10k `Span` objects from raw dicts (pydantic, not in the table) takes about as long again,
+roughly 25 ms on the same machine.
+
+!!! warning "Very deep traces"
+    `critical_path` and `max_depth` recurse once per nesting level, and `max_depth` uses two
+    stack frames per level. With Python's default recursion limit of 1,000, `diagnose()`
+    raises `RecursionError` on a single parent-to-child chain deeper than about **496
+    spans**. Span count is not the limit: the 10k-span traces above are shallow. The script
+    probes and prints the current limit on every run.
+
+These timings depend on the machine, so they are not stored in `results.json` and are not
+part of the CI drift check. The generated traces are deterministic, so span counts, depths
+and loop counts are the same everywhere; `tests/test_trace_bench.py` checks them.

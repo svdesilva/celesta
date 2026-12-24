@@ -3,7 +3,7 @@
 A static page that runs the celesta promotion gate in the browser: paste paired eval scores for what is live and for a candidate, set thresholds, and get **Ship**, **Hold** or **Roll back** with the bootstrap interval, every check, and a decision memo you can copy or download. Share links carry the data after the `#`, compressed, so it never reaches a server.
 
 - `gate.js`: the gate, ported from `celesta.gates.PromotionGate` and `celesta.calibration.JudgeCalibrator`. No dependencies.
-- `app.js`, `index.html`, `style.css`: the page.
+- `app.js`, `index.html`, `style.css`: the page. Fonts (Fraunces, Geist, Geist Mono; SIL OFL, licences in `fonts/`) are self-hosted, so the page makes no third-party requests.
 - `samples/`: four synthetic scenarios and the verdicts the Python package gives them, made by `tools/make_samples.py`.
 - `test/parity.test.mjs`: checks the JavaScript gate against those verdicts (`node --test playground/test/*.test.mjs`).
 

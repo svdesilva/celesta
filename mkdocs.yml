@@ -62,6 +62,7 @@ nav:
   - Architecture & Math: concepts.md
   - Statistics: statistics.md
   - Command line: cli.md
+  - Public API: public-api.md
   - Gate config: gate-config.md
   - GitHub Action: github-action.md
   - Primitives:
@@ -77,6 +78,12 @@ nav:
       - adr/index.md
       - "ADR 0001: Separate scoring from deciding": adr/0001-separate-scoring-from-deciding.md
   - Releases:
+      - "0.2.1": releases/v0.2.1.md
       - "0.2.0": releases/v0.2.0.md
+      - "Retro: release decisions": releases/retro.md
+  - Blog:
+      - blog/index.md
+      - Why ship gates need statistics: blog/why-ship-gates-need-statistics.md
   - Benchmarks: benchmarks.md
+  - Playground: https://celesta-studio.netlify.app/
   - Examples: examples.md
