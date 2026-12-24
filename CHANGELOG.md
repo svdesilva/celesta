@@ -51,19 +51,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `seed`, `thresholds`), with `GateConfig.from_yaml()`. `celesta gate` now validates its config
   with it. The JSON Schema is published at `docs/schemas/celesta-gate.schema.json` for editor
   completion, a test keeps it in sync, and `docs/gate-config.md` documents every key.
-
-### Changed
-- `GateThresholds` now rejects unknown fields and out-of-range values (for example
-  `min_pass_rate` outside [0, 1] or a negative `max_regression`) instead of ignoring or
-  accepting them.
-
-## [0.2.1] - 2026-12-12
-
-### Added
-- Ship-gate playground (`playground/`): a static page that runs the promotion gate and judge
-  calibration in the browser, with four synthetic scenarios, a bootstrap chart, a copyable
-  decision memo and share links. A CI job checks its verdicts against the Python package.
-  `netlify.toml` publishes it.
 - Composite GitHub Action (`action.yml`, used as `svdesilva/celesta@<ref>`): installs celesta,
   runs `celesta gate` on a config and two result files, appends the memo to the job summary and
   fails the step unless the verdict is `SHIP` (`fail-on-hold: false` makes it warn instead).
@@ -97,20 +84,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   per-sample result files and a starter `celesta.yml` to a shadow-mode workflow, pinning the
   action, making the check required, and troubleshooting. A test keeps its workflow and config
   snippets valid against `action.yml` and `GateConfig`, and runs its Python snippet.
-- Ship-gate playground (`playground/`): a static page that runs the promotion gate and judge calibration in the browser, with four synthetic scenarios, a bootstrap chart, a copyable decision memo and share links. A CI job checks its verdicts against the Python package. `netlify.toml` publishes it.
-- `examples/calibration_noisy_judge.py`: judge calibration demo on the public `noisy_judge_v1`
-  set. Reports raw agreement, Cohen's kappa, ECE and false-pass/false-fail rates with row-level
-  bootstrap 95% CIs, annotator-vs-annotator kappa for context, per-slice metrics and the
-  reliability diagram (Markdown table, plus an optional PNG via `--plot`). The judge comes out
-  not trustworthy (false-pass 21.2%), and the docs say so.
-- `python benchmarks/run_benchmarks.py --check`: reruns every benchmark without writing and
-  exits 1, listing each changed, missing or new metric, if the results drift from the committed
-  `results.json` (absolute tolerance `1e-5`, configurable with `--tolerance`). A new
-  `benchmarks` CI job runs it, plus `build_noisy_dataset.py --check`, on every push and PR.
-- `docs/statistics.md`: concepts page on the paired bootstrap CI, Wald's SPRT and ECE, with the
-  formulas as implemented, how the gate uses each one, and their assumptions and caveats. Its
-  worked examples run in CI. The docs site now loads MathJax so formulas render.
-
 - `docs/blog/why-ship-gates-need-statistics.md`: launch write-up on why release gates need
   statistics. Simulations show a "mean went up" rule shipping a 4-point regression 20.5% of
   the time on 25 tasks (the bootstrap gate: 1%), SPRT stopping a regressed canary after ~14
@@ -118,6 +91,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   about 30%. Its code blocks run in CI. New `Blog` section in the docs navigation.
 
 ### Changed
+- `GateThresholds` now rejects unknown fields and out-of-range values (for example
+  `min_pass_rate` outside [0, 1] or a negative `max_regression`) instead of ignoring or
+  accepting them.
 - Ship-gate playground: the import, "how it works" and shortcut windows all open at one size
   (720 × 680 on desktop, nearly full screen on phones); long content scrolls inside.
 - Ship-gate playground: the three "how it works" cards are always the same height, side by
@@ -139,6 +115,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`decisionJson`) beside the Markdown memo; "how the gate decides" and keyboard-shortcut
   windows; toasts. Sample CSVs gain a `slice` column (verdicts unchanged). Lighthouse:
   accessibility, best practices and SEO 100.
+
+## [0.2.1] - 2026-12-12
+
+### Added
+- Ship-gate playground (`playground/`): a static page that runs the promotion gate and judge
+  calibration in the browser, with four synthetic scenarios, a bootstrap chart, a copyable
+  decision memo and share links. A CI job checks its verdicts against the Python package.
+  `netlify.toml` publishes it.
+- `examples/calibration_noisy_judge.py`: judge calibration demo on the public `noisy_judge_v1`
+  set. Reports raw agreement, Cohen's kappa, ECE and false-pass/false-fail rates with row-level
+  bootstrap 95% CIs, annotator-vs-annotator kappa for context, per-slice metrics and the
+  reliability diagram (Markdown table, plus an optional PNG via `--plot`). The judge comes out
+  not trustworthy (false-pass 21.2%), and the docs say so.
+- `python benchmarks/run_benchmarks.py --check`: reruns every benchmark without writing and
+  exits 1, listing each changed, missing or new metric, if the results drift from the committed
+  `results.json` (absolute tolerance `1e-5`, configurable with `--tolerance`). A new
+  `benchmarks` CI job runs it, plus `build_noisy_dataset.py --check`, on every push and PR.
+- `docs/statistics.md`: concepts page on the paired bootstrap CI, Wald's SPRT and ECE, with the
+  formulas as implemented, how the gate uses each one, and their assumptions and caveats. Its
+  worked examples run in CI. The docs site now loads MathJax so formulas render.
+
+### Changed
 - `benchmarks/run_benchmarks.py` imports matplotlib lazily with the headless `Agg` backend and
   takes an output directory for its plots.
 
