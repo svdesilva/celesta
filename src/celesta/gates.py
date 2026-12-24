@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from pathlib import Path
+from statistics import NormalDist
 from typing import Any, Literal
 
 import numpy as np
@@ -14,6 +15,23 @@ from pydantic import BaseModel, ConfigDict, Field
 from celesta.calibration import CalibrationReport
 from celesta.policies import PolicyReport
 from celesta.rubrics import EvalResult
+
+__all__ = [
+    "BootstrapResult",
+    "GateCheck",
+    "GateConfig",
+    "GateDecision",
+    "GateThresholds",
+    "ModelCandidate",
+    "ParetoPoint",
+    "PromotionGate",
+    "SPRTResult",
+    "SPRTStatus",
+    "SPRTTest",
+    "Verdict",
+    "bootstrap_compare",
+    "pareto_frontier",
+]
 
 Verdict = Literal["SHIP", "HOLD", "ROLLBACK"]
 SPRTStatus = Literal["promote", "reject", "continue"]
@@ -244,6 +262,26 @@ class GateThresholds(BaseModel):
     max_policy_denies: int = Field(
         default=0, ge=0, description="Maximum traces denied by the policy audit."
     )
+    min_power: float | None = Field(
+        default=0.8,
+        gt=0.0,
+        lt=1.0,
+        description=(
+            "Power the eval set should have to detect a max_regression-sized drop; "
+            "drives the sample_size check. null disables it."
+        ),
+    )
+    require_adequate_sample: bool = Field(
+        default=False,
+        description="If true, a failing sample_size check blocks; if false, it only warns.",
+    )
+    correct_pass_rate_for_judge: bool = Field(
+        default=False,
+        description=(
+            "If true and a calibration report is given, rubric_pass_rate uses the "
+            "judge-corrected pass rate instead of the observed one."
+        ),
+    )
 
 
 class GateConfig(BaseModel):
@@ -288,6 +326,9 @@ class GateDecision(BaseModel):
     bootstrap: BootstrapResult
     candidate_pass_rate: float
     candidate_veto_rate: float
+    judge_corrected_pass_rate: float | None = None
+    sample_count: int | None = None
+    required_sample_size: int | None = None
     rollback_triggers: list[str] = Field(default_factory=list)
 
     def to_markdown(self) -> str:
@@ -310,6 +351,15 @@ class GateDecision(BaseModel):
                 f"`[{self.bootstrap.ci_low:+.4f}, {self.bootstrap.ci_high:+.4f}]` |"
             ),
             f"| Candidate rubric pass rate | `{self.candidate_pass_rate:.1%}` |",
+        ]
+        if self.required_sample_size is not None and self.sample_count is not None:
+            lines.append(
+                f"| Samples (needed for the power target) | "
+                f"`{self.sample_count}` (`{self.required_sample_size}`) |"
+            )
+        if self.judge_corrected_pass_rate is not None:
+            lines.append(f"| Judge-corrected pass rate | `{self.judge_corrected_pass_rate:.1%}` |")
+        lines += [
             f"| Candidate hard-veto rate | `{self.candidate_veto_rate:.1%}` |",
             "",
             "## Gate Checks",
@@ -334,6 +384,31 @@ class PromotionGate:
 
     def __init__(self, thresholds: GateThresholds | None = None) -> None:
         self.thresholds = thresholds or GateThresholds()
+
+    @staticmethod
+    def required_sample_size(
+        delta_std: float,
+        margin: float,
+        *,
+        alpha: float = 0.05,
+        power: float = 0.8,
+    ) -> int:
+        """Samples needed for the non-regression check to pass with probability ``power``.
+
+        Assumes the candidate is truly as good as the baseline and that the per-sample
+        score delta (candidate - baseline, paired) has standard deviation ``delta_std``.
+        The check needs the two-sided ``1 - alpha`` CI lower bound to clear ``-margin``,
+        which gives ``n = ((z(1 - alpha/2) + z(power)) * delta_std / margin) ** 2``.
+        """
+        if margin <= 0.0:
+            raise ValueError("margin must be > 0; a zero margin needs infinitely many samples.")
+        if delta_std < 0.0:
+            raise ValueError("delta_std must be >= 0.")
+        if not (0.0 < alpha < 1.0 and 0.0 < power < 1.0):
+            raise ValueError("alpha and power must be strictly between 0 and 1.")
+        normal = NormalDist()
+        z = normal.inv_cdf(1.0 - alpha / 2.0) + normal.inv_cdf(power)
+        return max(2, math.ceil((z * delta_std / margin) ** 2))
 
     def evaluate(
         self,
@@ -380,15 +455,67 @@ class PromotionGate:
             )
         )
 
-        # 2. Candidate pass rate
+        # 2. Candidate pass rate, optionally corrected for the judge's measured error rates
+        corrected = calibration.correct_pass_rate(pass_rate) if calibration is not None else None
+        if t.correct_pass_rate_for_judge and calibration is not None:
+            if corrected is None:
+                pass_ok = False
+                pass_detail = (
+                    f"Observed pass rate {pass_rate:.1%}, but the judge is no better than chance "
+                    f"(false_pass={calibration.false_pass_rate:.1%}, "
+                    f"false_fail={calibration.false_fail_rate:.1%}), so it cannot be corrected."
+                )
+            else:
+                pass_ok = corrected >= t.min_pass_rate
+                pass_detail = (
+                    f"Judge-corrected pass rate {corrected:.1%} (observed {pass_rate:.1%}; "
+                    f"false_pass={calibration.false_pass_rate:.1%}, "
+                    f"false_fail={calibration.false_fail_rate:.1%}) vs minimum {t.min_pass_rate:.1%}."
+                )
+        else:
+            pass_ok = pass_rate >= t.min_pass_rate
+            pass_detail = f"Pass rate {pass_rate:.1%} vs minimum {t.min_pass_rate:.1%}."
         checks.append(
             GateCheck(
                 name="rubric_pass_rate",
-                passed=(pass_rate >= t.min_pass_rate),
+                passed=pass_ok,
                 severity="blocker",
-                detail=f"Pass rate {pass_rate:.1%} vs minimum {t.min_pass_rate:.1%}.",
+                detail=pass_detail,
             )
         )
+
+        # 2b. Is the eval set large enough to detect a max_regression-sized drop?
+        sample_count: int | None = None
+        required_n: int | None = None
+        if t.min_power is not None and t.max_regression > 0.0:
+            base_arr = np.asarray(base_scores, dtype=float)
+            cand_arr = np.asarray(cand_scores, dtype=float)
+            if boot.paired:
+                sample_count = len(cand_arr)
+                delta_std = float(np.std(cand_arr - base_arr, ddof=1)) if sample_count > 1 else 0.0
+            else:
+                sample_count = min(len(base_arr), len(cand_arr))
+                var_b = float(np.var(base_arr, ddof=1)) if len(base_arr) > 1 else 0.0
+                var_c = float(np.var(cand_arr, ddof=1)) if len(cand_arr) > 1 else 0.0
+                delta_std = math.sqrt(var_b + var_c)
+            required_n = self.required_sample_size(
+                delta_std, t.max_regression, alpha=boot.alpha, power=t.min_power
+            )
+            z = NormalDist().inv_cdf(1.0 - boot.alpha / 2.0) + NormalDist().inv_cdf(t.min_power)
+            detectable = z * delta_std / math.sqrt(sample_count)
+            checks.append(
+                GateCheck(
+                    name="sample_size",
+                    passed=sample_count >= required_n,
+                    severity="blocker" if t.require_adequate_sample else "warning",
+                    detail=(
+                        f"{sample_count} {'paired ' if boot.paired else ''}samples; "
+                        f"{required_n} needed for {t.min_power:.0%} power against a "
+                        f"{t.max_regression:.3f} regression (delta sd={delta_std:.3f}). "
+                        f"Smallest margin this set supports: {detectable:.3f}."
+                    ),
+                )
+            )
 
         # 3. Hard veto ceiling
         checks.append(
@@ -476,5 +603,8 @@ class PromotionGate:
             bootstrap=boot,
             candidate_pass_rate=round(pass_rate, 6),
             candidate_veto_rate=round(veto_rate, 6),
+            judge_corrected_pass_rate=corrected,
+            sample_count=sample_count,
+            required_sample_size=required_n,
             rollback_triggers=rollback_triggers,
         )
