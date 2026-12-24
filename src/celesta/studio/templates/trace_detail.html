@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ diag.trace_id }} · celesta Studio{% endblock %}
+{% block content %}
+<p><a href="/traces">&larr; All traces</a></p>
+<h1>{{ diag.trace_id }}</h1>
+
+<dl class="stats">
+  <div><dt>Wall time</dt><dd>{{ "%.0f"|format(diag.total_duration_ms) }} ms</dd></div>
+  <div><dt>Critical path</dt><dd>{{ "%.0f"|format(diag.critical_path_ms) }} ms</dd></div>
+  <div><dt>Spans</dt><dd>{{ diag.span_count }}</dd></div>
+  <div><dt>Tokens</dt><dd>{{ diag.total_input_tokens + diag.total_output_tokens }}</dd></div>
+  <div><dt>Cost</dt><dd>${{ "%.4f"|format(diag.total_cost_usd) }}</dd></div>
+  <div><dt>Errors / blocked</dt><dd>{{ diag.error_count }} / {{ diag.blocked_count }}</dd></div>
+</dl>
+
+<h2>Timeline</h2>
+<p class="muted legend">
+  <span class="swatch crit"></span> on the critical path
+  <span class="swatch loop"></span> part of a repeated loop
+</p>
+<div class="table-wrap">
+<table class="waterfall">
+  <thead><tr><th>Span</th><th>Kind</th><th>Status</th><th class="num">ms</th><th class="num">$</th><th class="bar-col">Timeline</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+  {% set s = row.span %}
+  <tr class="{% if row.critical %}critical{% endif %}{% if row.loop %} loop{% endif %}">
+    <td style="padding-left: {{ 0.6 + row.depth * 1.1 }}rem">{{ s.name }} <span class="muted">{{ s.span_id }}</span></td>
+    <td>{{ s.kind }}</td>
+    <td class="status-{{ s.status }}">{{ s.status }}{% if s.error %}<br><span class="muted">{{ s.error }}</span>{% endif %}</td>
+    <td class="num">{{ "%.0f"|format(s.duration_ms) }}</td>
+    <td class="num">{{ "%.4f"|format(s.cost_usd) }}</td>
+    <td class="bar-col"><div class="track"><div class="bar" style="left: {{ '%.2f'|format(row.left) }}%; width: {{ '%.2f'|format(row.width) }}%"></div></div></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<div class="cards">
+  <article class="card">
+    <h2>Loops</h2>
+    {% if diag.loops %}
+    <ul>
+      {% for found in diag.loops %}
+      <li><code>{{ found.pattern|join(" → ") }}</code> repeated {{ found.repetitions }}×
+        <span class="muted">({{ found.span_ids|join(", ") }})</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p>No repeated call cycles.</p>{% endif %}
+  </article>
+  <article class="card">
+    <h2>Cost and time by kind</h2>
+    <table>
+      <thead><tr><th>Kind</th><th class="num">Cost ($)</th><th class="num">Time (ms)</th></tr></thead>
+      <tbody>
+      {% for kind, cost in diag.cost_by_kind|dictsort %}
+      <tr><td>{{ kind }}</td><td class="num">{{ "%.4f"|format(cost) }}</td><td class="num">{{ "%.0f"|format(diag.latency_by_kind[kind]) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </article>
+  {% if diag.orphaned_span_ids %}
+  <article class="card">
+    <h2>Orphaned spans</h2>
+    <p>Parent missing from the export: {{ diag.orphaned_span_ids|join(", ") }}</p>
+  </article>
+  {% endif %}
+</div>
+{% endblock %}

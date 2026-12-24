@@ -67,3 +67,24 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .error { border-left-color: var(--rollback); }
 .muted { color: var(--muted); }
 .reset { margin-top: 2rem; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: end; margin: 1rem 0 1.5rem; }
+.upload { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
+.upload label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.9rem; color: var(--muted); }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; margin: 1rem 0 1.5rem; }
+.stats div { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem 0.8rem; }
+.stats dt { color: var(--muted); font-size: 0.85rem; }
+.stats dd { margin: 0; font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.waterfall .bar-col { width: 40%; min-width: 220px; }
+.track { position: relative; height: 14px; background: var(--bg); border-radius: 3px; }
+.bar { position: absolute; top: 0; height: 100%; background: var(--bar); border-radius: 3px; }
+.waterfall tr.critical .bar { background: var(--crit); }
+.waterfall tr.loop td:first-child { box-shadow: inset 4px 0 0 var(--hold); }
+.status-error, .status-timeout { color: var(--rollback); }
+.status-blocked { color: var(--hold); }
+.legend { display: flex; gap: 0.5rem 1rem; align-items: center; flex-wrap: wrap; }
+.swatch { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 3px; vertical-align: -2px; }
+.swatch.crit { background: var(--crit); }
+.swatch.loop { background: var(--hold); }

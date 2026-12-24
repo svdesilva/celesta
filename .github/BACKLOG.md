@@ -56,7 +56,7 @@ Item numbers are stable IDs, not order: work follows the order of the list.
 Taken off hold after v0.3.0 (2026-12-24).
 
 - [x] 25 `feat/studio-skeleton`: `celesta studio` command launching a minimal local web app (FastAPI + HTMX or Streamlit, optional `studio` extra)
-- [ ] 26 `feat/studio-trace-viewer`: upload JSONL, render critical path, loops and cost
+- [x] 26 `feat/studio-trace-viewer`: upload JSONL, render critical path, loops and cost
 - [ ] 27 `feat/studio-labeling`: label samples pass/fail to build a calibration set
 - [ ] 28 `feat/studio-calibration-view`: reliability diagram + kappa from labels
 - [ ] 29 `feat/studio-memo-export`: export decision memo as Markdown

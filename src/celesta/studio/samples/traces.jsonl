@@ -1,0 +1,20 @@
+{"trace_id": "ticket-1042", "span_id": "a", "parent_id": null, "name": "summarize_ticket", "kind": "agent", "start_ms": 0, "end_ms": 2310}
+{"trace_id": "ticket-1042", "span_id": "b", "parent_id": "a", "name": "fetch_ticket", "kind": "tool", "start_ms": 15, "end_ms": 190, "cost_usd": 0.0}
+{"trace_id": "ticket-1042", "span_id": "c", "parent_id": "a", "name": "search_kb", "kind": "retrieval", "start_ms": 200, "end_ms": 520}
+{"trace_id": "ticket-1042", "span_id": "d", "parent_id": "a", "name": "draft_summary", "kind": "llm", "start_ms": 530, "end_ms": 1980, "input_tokens": 1840, "output_tokens": 212, "cost_usd": 0.0061}
+{"trace_id": "ticket-1042", "span_id": "e", "parent_id": "a", "name": "pii_check", "kind": "guardrail", "start_ms": 1990, "end_ms": 2290}
+{"trace_id": "ticket-1043", "span_id": "a", "parent_id": null, "name": "summarize_ticket", "kind": "agent", "start_ms": 0, "end_ms": 5120}
+{"trace_id": "ticket-1043", "span_id": "f0", "parent_id": "a", "name": "fetch_ticket", "kind": "tool", "start_ms": 10, "end_ms": 250, "status": "timeout", "error": "upstream timeout"}
+{"trace_id": "ticket-1043", "span_id": "p0", "parent_id": "a", "name": "plan_retry", "kind": "llm", "start_ms": 270, "end_ms": 650, "input_tokens": 620, "output_tokens": 40, "cost_usd": 0.0013}
+{"trace_id": "ticket-1043", "span_id": "f1", "parent_id": "a", "name": "fetch_ticket", "kind": "tool", "start_ms": 670, "end_ms": 910, "status": "timeout", "error": "upstream timeout"}
+{"trace_id": "ticket-1043", "span_id": "p1", "parent_id": "a", "name": "plan_retry", "kind": "llm", "start_ms": 930, "end_ms": 1310, "input_tokens": 620, "output_tokens": 40, "cost_usd": 0.0013}
+{"trace_id": "ticket-1043", "span_id": "f2", "parent_id": "a", "name": "fetch_ticket", "kind": "tool", "start_ms": 1330, "end_ms": 1570, "status": "timeout", "error": "upstream timeout"}
+{"trace_id": "ticket-1043", "span_id": "p2", "parent_id": "a", "name": "plan_retry", "kind": "llm", "start_ms": 1590, "end_ms": 1970, "input_tokens": 620, "output_tokens": 40, "cost_usd": 0.0013}
+{"trace_id": "ticket-1043", "span_id": "f3", "parent_id": "a", "name": "fetch_ticket", "kind": "tool", "start_ms": 1990, "end_ms": 2230, "status": "ok"}
+{"trace_id": "ticket-1043", "span_id": "d", "parent_id": "a", "name": "draft_summary", "kind": "llm", "start_ms": 2270, "end_ms": 3750, "input_tokens": 2010, "output_tokens": 230, "cost_usd": 0.0067}
+{"trace_id": "ticket-1043", "span_id": "e", "parent_id": "a", "name": "pii_check", "kind": "guardrail", "start_ms": 3760, "end_ms": 4010}
+{"trace_id": "ticket-1044", "span_id": "a", "parent_id": null, "name": "summarize_ticket", "kind": "agent", "start_ms": 0, "end_ms": 2600}
+{"trace_id": "ticket-1044", "span_id": "b", "parent_id": "a", "name": "fetch_ticket", "kind": "tool", "start_ms": 12, "end_ms": 170}
+{"trace_id": "ticket-1044", "span_id": "c", "parent_id": "a", "name": "search_kb", "kind": "retrieval", "start_ms": 180, "end_ms": 610}
+{"trace_id": "ticket-1044", "span_id": "d", "parent_id": "a", "name": "draft_summary", "kind": "llm", "start_ms": 620, "end_ms": 2210, "input_tokens": 2240, "output_tokens": 260, "cost_usd": 0.0075}
+{"trace_id": "ticket-1044", "span_id": "e", "parent_id": "a", "name": "pii_check", "kind": "guardrail", "start_ms": 2220, "end_ms": 2580, "status": "blocked", "error": "summary repeats a phone number"}

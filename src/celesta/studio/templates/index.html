@@ -10,12 +10,12 @@
 </section>
 
 <section class="cards">
-  {% block steps %}
   <article class="card">
-    <h2>Nothing loaded yet</h2>
-    <p>Studio is running. Each tool you open loads its own files.</p>
+    <h2>Traces</h2>
+    <p>Upload a trace export and see each run's critical path, retry loops and cost.</p>
+    <p class="muted">{% if store.traces %}{{ store.traces|length }} trace(s) loaded{% else %}Nothing loaded{% endif %}</p>
+    <a class="button" href="/traces">Open traces</a>
   </article>
-  {% endblock %}
 </section>
 
 <form method="post" action="/reset" class="reset">

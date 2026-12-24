@@ -92,6 +92,11 @@ celesta studio            # http://127.0.0.1:8765/, opens a browser window
 | `--port PORT` | Port to listen on (default `8765`). |
 | `--no-browser` | Do not open a browser window. |
 
+**Traces** (`/traces`) takes a celesta span JSONL, an OpenTelemetry GenAI export or a
+Langfuse export, lists every trace with its critical path, tokens, cost, errors and loops, and
+opens each one as a timeline with the critical path and loop spans highlighted. "Use sample
+traces" loads three synthetic runs to try it.
+
 Studio reads only the files you upload and keeps them in memory; stopping the process
 discards them. Without the extra installed, the command prints the install line and exits
 with code `2`.
