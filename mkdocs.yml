@@ -65,6 +65,7 @@ nav:
   - Public API: public-api.md
   - Gate config: gate-config.md
   - GitHub Action: github-action.md
+  - Adopting the Gate: gate-guide.md
   - Primitives:
       - Traces: api/traces.md
       - Langfuse import: api/langfuse.md

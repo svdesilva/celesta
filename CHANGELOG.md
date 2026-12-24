@@ -86,6 +86,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   failed blockers). HOLDs are archived as HOLDs, and existing entries are never overwritten
   without `--force`. A test keeps the committed index and memos in sync with their JSON.
   CONTRIBUTING's release steps now include archiving the memo.
+- `docs/gate-guide.md`: step-by-step guide to adopting the gate in another repository, from
+  per-sample result files and a starter `celesta.yml` to a shadow-mode workflow, pinning the
+  action, making the check required, and troubleshooting. A test keeps its workflow and config
+  snippets valid against `action.yml` and `GateConfig`, and runs its Python snippet.
 - Ship-gate playground (`playground/`): a static page that runs the promotion gate and judge calibration in the browser, with four synthetic scenarios, a bootstrap chart, a copyable decision memo and share links. A CI job checks its verdicts against the Python package. `netlify.toml` publishes it.
 - `examples/calibration_noisy_judge.py`: judge calibration demo on the public `noisy_judge_v1`
   set. Reports raw agreement, Cohen's kappa, ECE and false-pass/false-fail rates with row-level
