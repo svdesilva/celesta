@@ -36,7 +36,7 @@ Item numbers are stable IDs, not order: work follows the order of the list.
 - [x] 15 `release/v0.2.0`: shipped
 - [x] 15a `release/v0.2.1`: bump version, CHANGELOG, release notes once 12–14 are merged
 
-## v0.3.0: celesta Gate
+## v0.3.0: celesta Gate (released)
 
 - [x] 16 `feat/gate-cli-json`: `celesta gate` CLI that reads a config + two result files and emits memo Markdown and JSON
 - [x] 17 `feat/gate-config-schema`: pydantic schema + docs for `celesta.yml` gate config
@@ -51,7 +51,7 @@ Item numbers are stable IDs, not order: work follows the order of the list.
 - [x] 41 `feat/gate-segment-checks`: per-segment non-regression with a multiple-comparison correction, so one regressed segment holds the release
 - [x] 24 `release/v0.3.0`
 
-## v0.4.0: celesta Studio
+## v0.4.0: celesta Studio (released)
 
 Taken off hold after v0.3.0 (2026-12-24).
 
@@ -63,7 +63,7 @@ Taken off hold after v0.3.0 (2026-12-24).
 - [x] 30 `test/studio-e2e`: end-to-end tests for the app
 - [x] 31 `deploy/studio-demo`: deploy config for a public demo with sample data only
 - [x] 32 `docs/studio-guide`
-- [ ] 33 `release/v0.4.0`
+- [x] 33 `release/v0.4.0`
 
 ## v0.5.0: Launch
 
