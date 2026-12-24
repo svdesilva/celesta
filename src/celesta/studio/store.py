@@ -7,6 +7,7 @@ from dataclasses import MISSING, dataclass, field, fields
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 from celesta.calibration import CalibrationPair
+from celesta.gates import GateDecision
 from celesta.traces import TraceGraph
 
 __all__ = ["LabelSample", "StudioStore"]
@@ -44,6 +45,7 @@ class StudioStore:
     samples_source: str | None = None
     uploaded_pairs: list[CalibrationPair] | None = None
     uploaded_pairs_source: str | None = None
+    decision: GateDecision | None = None
 
     def clear(self) -> None:
         """Forget everything loaded into this session."""

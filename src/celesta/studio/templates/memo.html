@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Memo · celesta Studio{% endblock %}
+{% block content %}
+<h1>Decision memo</h1>
+<p class="lede">
+  Run the ship gate on per-sample results for what is live (baseline) and what you want to
+  ship (candidate), the same way <code>celesta gate</code> does, and download the memo.
+</p>
+
+{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+
+<form method="post" action="/memo" enctype="multipart/form-data" class="card memo-form">
+  <div class="upload">
+    <label>Baseline results (JSON or JSONL) <input type="file" name="baseline" required></label>
+    <label>Candidate results (JSON or JSONL) <input type="file" name="candidate" required></label>
+    <label>Gate config <span class="muted">(optional celesta.yml)</span> <input type="file" name="config"></label>
+    <label>Release name <span class="muted">(optional)</span> <input type="text" name="release" placeholder="from the config"></label>
+  </div>
+  {% if pairs|length >= 2 %}
+  <label class="check"><input type="checkbox" name="use_calibration" value="true" checked>
+    Add the judge check with the current calibration set ({{ pairs|length }} pairs from {{ pairs_source }})</label>
+  {% else %}
+  <p class="muted">Label samples or upload calibration pairs to add the judge check.</p>
+  {% endif %}
+  <button type="submit">Run the gate</button>
+</form>
+<form method="post" action="/memo/sample" class="inline">
+  <button type="submit" class="secondary">Use the example files</button>
+</form>
+
+{% if decision %}
+<div class="verdict {{ decision.verdict|lower }}" role="status">
+  <strong>{{ decision.verdict }} · {{ decision.release_name }}</strong>
+  {% set failed = decision.checks|rejectattr("passed")|selectattr("severity", "equalto", "blocker")|list %}
+  {% if failed %}Failed blockers: {{ failed|map(attribute="name")|join(", ") }}{% else %}No blocking check failed.{% endif %}
+</div>
+<p>
+  <a class="button" href="/memo/download.md" download>Download memo (.md)</a>
+  <a class="button secondary" href="/memo/download.json" download>Download decision (.json)</a>
+</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Check</th><th>Result</th><th>Detail</th></tr></thead>
+  <tbody>
+  {% for c in decision.checks %}
+  <tr><td><code>{{ c.name }}</code></td><td class="{{ 'ok' if c.passed else ('bad' if c.severity == 'blocker' else 'warn') }}">{{ "pass" if c.passed else ("fail" if c.severity == "blocker" else "warning") }}</td><td>{{ c.detail }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<h2>Memo</h2>
+<pre class="memo">{{ memo }}</pre>
+{% endif %}
+{% endblock %}
