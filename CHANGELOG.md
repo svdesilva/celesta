@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `docs/releases/retro.md`: retro memo across every release decision so far (0.1.0, 0.2.0,
-  folding 0.1.1 into 0.2.0, the 0.2.1 patch, publish switches, deferring Studio, the
+  0.2.1, folding 0.1.1 into 0.2.0, publish switches, deferring Studio, the
   playground), drawn from the repository record. A test checks that its releases and dates
   match the changelog and its links resolve.
 

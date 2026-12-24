@@ -1,11 +1,10 @@
 # Retro: release decisions so far
 
-Written 2026-12-23, covering every celesta release to date (0.1.0 and 0.2.0) and the
-release-scope decisions made around them. It draws only on the repository record: the
+Written 2026-12-23 and updated 2026-12-24, covering every celesta release to date (0.1.0,
+0.2.0 and 0.2.1) and the release-scope decisions made around them. It draws only on the repository record: the
 [changelog](https://github.com/svdesilva/celesta/blob/main/CHANGELOG.md), the release
 notes, the history of `.github/BACKLOG.md` and merged pull requests. It will be revised
-for the v0.5.0 launch (backlog item 38), when 0.2.1, 0.3.0 and the Studio go/no-go can be
-added.
+for the v0.5.0 launch (backlog item 38), when 0.3.0 and the Studio go/no-go can be added.
 
 ## Releases at a glance
 
@@ -13,8 +12,9 @@ added.
 |---|---|---|---|
 | 0.1.0 | 2026-11-28 | Publish the six primitives (traces, rubrics, policies, calibration, gates, adapters) and the CLI as a first public release. | None recorded |
 | [0.2.0](v0.2.0.md) | 2026-12-09 | Ship the v0.1.1 hygiene work together with real-trace import and the public benchmark set as one minor release, instead of a separate 0.1.1. | None recorded |
+| [0.2.1](v0.2.1.md) | 2026-12-12 | Ship items 12–14 and the browser playground as a patch release with no API change. | None recorded |
 
-Neither release went through a celesta ship gate. That is the main finding of this retro;
+None of these releases went through a celesta ship gate. That is the main finding of this retro;
 see [What to change](#what-to-change).
 
 ## Decision log
@@ -39,7 +39,10 @@ item 08 was closed as "shipped together with 09–11 as v0.2.0". There is no 0.1
 
 The calibration demo on the noisy set (12), the benchmark drift check in CI (13) and the
 statistics concepts page (14) merged after the 0.2.0 tag, so they were assigned to a 0.2.1
-patch release (item 15a). Its release PR, #16, has been open since 2026-12-12.
+patch release (item 15a). The release PR, #16, was opened on 2026-12-12 and merged on
+2026-12-24. In the meantime the launch post and the playground redesign merged to `main`,
+and they ended up in the 0.2.1 changelog section, which keeps its 2026-12-12 date. As of
+2026-12-24 there is no `v0.2.1` tag.
 
 ### 4. Gate publishing behind repository switches
 
@@ -76,11 +79,10 @@ gate it demonstrates. It is not Studio and does not change the Studio decision.
   The dogfood gate (#22) and the decision archive (#23) are open; the first archived
   decision should be 0.3.0's (item 24), and this retro should read from that archive at
   v0.5.0.
-- **Shorten the review queue.** As of 2026-12-23, eleven backlog PRs are open. The oldest
-  is the 0.2.1 release (#16), and the v0.3.0 work is a chain of stacked PRs rooted at
-  `celesta gate` (#17), so nothing in v0.3.0 can merge before #17 does. Reviewing #16 and
-  #17 first unblocks the most.
-- **Release more often.** While 0.2.1 waits, the `Unreleased` section keeps growing: the
-  launch post and the playground redesign merged after its notes were written, and its
-  "Released 2026-12-12" date is already past. Cutting a release soon after its items merge
-  keeps each release small and its notes accurate.
+- **Shorten the review queue.** As of 2026-12-24, ten backlog PRs are open. The v0.3.0 work
+  is a chain of stacked PRs rooted at `celesta gate` (#17), so nothing in v0.3.0 can merge
+  before #17 does. Reviewing #17 first unblocks the most.
+- **Date a release when it ships.** 0.2.1 waited twelve days for review, picked up work
+  that merged after its notes were written, and kept the date the release PR was opened.
+  Setting the date when the release is merged and tagged, and tagging promptly, keeps the
+  changelog matching what users can install.
