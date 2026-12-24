@@ -12,6 +12,16 @@ from pydantic import BaseModel, Field
 
 from celesta.traces import TraceGraph
 
+__all__ = [
+    "BudgetPolicy",
+    "DecisionAction",
+    "PolicyEngine",
+    "PolicyReport",
+    "PolicySet",
+    "PolicyViolation",
+    "ToolRule",
+]
+
 DecisionAction = Literal["allow", "require_approval", "deny"]
 
 DEFAULT_SECRET_PATTERNS: tuple[str, ...] = (
