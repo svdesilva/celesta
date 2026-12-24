@@ -225,6 +225,29 @@ def _cmd_gate(args: argparse.Namespace, console: Console) -> int:
     return 0 if decision.verdict == "SHIP" else 1
 
 
+STUDIO_INSTALL_HINT = 'celesta studio needs the studio extra: pip install "celesta[studio]"'
+
+
+def _cmd_studio(args: argparse.Namespace, console: Console) -> int:
+    try:
+        import uvicorn
+
+        from celesta.studio import create_app
+    except ImportError:
+        Console(stderr=True).print(STUDIO_INSTALL_HINT, markup=False)
+        return 2
+
+    url = f"http://{args.host}:{args.port}/"
+    console.print(f"celesta Studio on {url} (Ctrl+C to stop)", markup=False, highlight=False)
+    if not args.no_browser:
+        import threading
+        import webbrowser
+
+        threading.Timer(1.0, webbrowser.open, args=(url,)).start()
+    uvicorn.run(create_app(), host=args.host, port=args.port, log_level="warning")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Create the root CLI argument parser."""
     parser = argparse.ArgumentParser(
@@ -279,6 +302,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="Write the decision as JSON here ('-' for stdout).",
     )
 
+    studio_p = sub.add_parser(
+        "studio",
+        help="Open celesta Studio, a local web app (needs the studio extra).",
+        description=(
+            "Start celesta Studio on this machine. It reads only the files you upload and "
+            'keeps them in memory. Requires: pip install "celesta[studio]".'
+        ),
+    )
+    studio_p.add_argument("--host", default="127.0.0.1", help="Interface to bind (default: local).")
+    studio_p.add_argument("--port", type=int, default=8765, help="Port to listen on.")
+    studio_p.add_argument("--no-browser", action="store_true", help="Do not open a browser window.")
+
     return parser
 
 
@@ -296,6 +331,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_calibrate(args, console)
     if args.command == "gate":
         return _cmd_gate(args, console)
+    if args.command == "studio":
+        return _cmd_studio(args, console)
     parser.print_help()
     return 2
 

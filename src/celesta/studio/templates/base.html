@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}celesta Studio{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='studio.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">celesta <span>Studio</span></a>
+    <nav aria-label="Studio">
+      {% for key, href, label in nav %}
+      <a href="{{ href }}"{% if active == key %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    celesta {{ version }} · runs locally, keeps data in memory only ·
+    <a href="https://svdesilva.github.io/celesta/">docs</a>
+  </footer>
+</body>
+</html>
