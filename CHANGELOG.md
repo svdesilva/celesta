@@ -8,7 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Ship-gate playground (`playground/`): a static page that runs the promotion gate and judge calibration in the browser, with four synthetic scenarios, a bootstrap chart, a copyable decision memo and share links. A CI job checks its verdicts against the Python package. `netlify.toml` publishes it.
+- `benchmarks/trace_bench.py`: wall-clock benchmark of `TraceGraph` construction and each
+  diagnostic on three deterministic 10,000-span trace shapes (long agent loop, wide fan-out,
+  4-ary tree), plus a probe for the deepest chain `diagnose()` handles. A full `diagnose()`
+  takes about 25–35 ms per 10k-span trace; numbers and the known depth limit (about 496 nested
+  spans, from recursion) are in `docs/benchmarks.md`.
+
+## [0.2.1] - 2026-12-12
+
+### Added
+- Ship-gate playground (`playground/`): a static page that runs the promotion gate and judge
+  calibration in the browser, with four synthetic scenarios, a bootstrap chart, a copyable
+  decision memo and share links. A CI job checks its verdicts against the Python package.
+  `netlify.toml` publishes it.
 - `examples/calibration_noisy_judge.py`: judge calibration demo on the public `noisy_judge_v1`
   set. Reports raw agreement, Cohen's kappa, ECE and false-pass/false-fail rates with row-level
   bootstrap 95% CIs, annotator-vs-annotator kappa for context, per-slice metrics and the
@@ -18,11 +30,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exits 1, listing each changed, missing or new metric, if the results drift from the committed
   `results.json` (absolute tolerance `1e-5`, configurable with `--tolerance`). A new
   `benchmarks` CI job runs it, plus `build_noisy_dataset.py --check`, on every push and PR.
-- `benchmarks/trace_bench.py`: wall-clock benchmark of `TraceGraph` construction and each
-  diagnostic on three deterministic 10,000-span trace shapes (long agent loop, wide fan-out,
-  4-ary tree), plus a probe for the deepest chain `diagnose()` handles. A full `diagnose()`
-  takes about 25–35 ms per 10k-span trace; numbers and the known depth limit (about 496 nested
-  spans, from recursion) are in `docs/benchmarks.md`.
+- `docs/statistics.md`: concepts page on the paired bootstrap CI, Wald's SPRT and ECE, with the
+  formulas as implemented, how the gate uses each one, and their assumptions and caveats. Its
+  worked examples run in CI. The docs site now loads MathJax so formulas render.
+
 - `docs/blog/why-ship-gates-need-statistics.md`: launch write-up on why release gates need
   statistics. Simulations show a "mean went up" rule shipping a 4-point regression 20.5% of
   the time on 25 tasks (the bootstrap gate: 1%), SPRT stopping a regressed canary after ~14
@@ -53,9 +64,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   accessibility, best practices and SEO 100.
 - `benchmarks/run_benchmarks.py` imports matplotlib lazily with the headless `Agg` backend and
   takes an output directory for its plots.
-- `docs/statistics.md`: concepts page on the paired bootstrap CI, Wald's SPRT and ECE, with the
-  formulas as implemented, how the gate uses each one, and their assumptions and caveats. Its
-  worked examples run in CI. The docs site now loads MathJax so formulas render.
 
 ## [0.2.0] - 2026-12-09
 
