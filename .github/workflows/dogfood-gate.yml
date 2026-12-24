@@ -1,0 +1,69 @@
+name: Dogfood gate
+
+# Run celesta Gate, through celesta's own composite action, on celesta's own example agent
+# (examples/end_to_end_ship_gate.py). The real run must SHIP; a negative control that swaps
+# baseline and candidate must not, so a gate that passes everything also fails this job.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  dogfood:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Export the example agent's eval results
+        run: |
+          python -m pip install --disable-pip-version-check .
+          python examples/dogfood/export_results.py "$RUNNER_TEMP/dogfood"
+
+      - name: celesta Gate (example agent)
+        id: gate
+        uses: ./
+        with:
+          config: examples/dogfood/celesta.yml
+          baseline: ${{ runner.temp }}/dogfood/baseline.jsonl
+          candidate: ${{ runner.temp }}/dogfood/candidate.jsonl
+          calibration: ${{ runner.temp }}/dogfood/calibration.json
+
+      - name: Negative control (baseline and candidate swapped)
+        id: control
+        uses: ./
+        with:
+          config: examples/dogfood/celesta.yml
+          baseline: ${{ runner.temp }}/dogfood/candidate.jsonl
+          candidate: ${{ runner.temp }}/dogfood/baseline.jsonl
+          release: negative-control
+          fail-on-hold: "false"
+          summary: "false"
+
+      - name: Check the negative control did not ship
+        env:
+          VERDICT: ${{ steps.control.outputs.verdict }}
+        run: |
+          echo "negative control verdict: $VERDICT"
+          if [ "$VERDICT" = "SHIP" ] || [ -z "$VERDICT" ]; then
+            echo "::error title=dogfood gate::the swapped run should not SHIP (got '$VERDICT')."
+            exit 1
+          fi
+
+      - name: Upload the decision memo
+        if: always() && steps.gate.outputs.memo-path != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: dogfood-gate-memo
+          path: |
+            ${{ steps.gate.outputs.memo-path }}
+            ${{ steps.gate.outputs.json-path }}
