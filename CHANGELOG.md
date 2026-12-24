@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   0.2.1, folding 0.1.1 into 0.2.0, publish switches, deferring Studio, the
   playground), drawn from the repository record. A test checks that its releases and dates
   match the changelog and its links resolve.
+- Typed public API freeze: `celesta.__all__` is the stable surface, pinned by
+  `tests/test_public_api.py` (names, `Literal` values, docstrings, fully annotated signatures,
+  `py.typed`). Every submodule now declares `__all__`. New `docs/public-api.md` page lists what
+  is stable, what is provisional and how the API changes.
+- Re-exported from `celesta`: the `CriterionScorer` protocol and the `Verdict`, `SPRTStatus`,
+  `DecisionAction`, `SpanKind` and `SpanStatus` `Literal` aliases.
 
 ## [0.2.1] - 2026-12-12
 
