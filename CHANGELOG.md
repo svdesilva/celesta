@@ -40,6 +40,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   calibration_pairs=None, release=None)` and `parse_gate_results(text, source)`, which
   `celesta gate` and Studio share. The command's behaviour is unchanged.
 
+### Fixed
+- Studio pages link their stylesheet and script by root-relative path instead of an absolute
+  `http://` URL, so they load behind an HTTPS proxy.
+
+### Tests
+- `tests/test_studio_e2e.py`: starts the real `celesta studio` command and drives the whole
+  journey over HTTP (sample traces, labeling the full synthetic set, exported pairs, the
+  calibration verdict, the gate shipping without the judge check and holding with it, memo
+  downloads, reset), crawls every internal link, checks page structure, and, where Playwright
+  and Chromium are installed, labels with the `P`/`F` shortcuts in a real browser.
+
 ### Added
 - `segment_non_regression` gate check: pass `segments` (sample_id to segment name) to
   `PromotionGate.evaluate`, or a `segment` field on `celesta gate` result rows, and each
