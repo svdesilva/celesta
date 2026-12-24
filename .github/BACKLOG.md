@@ -44,7 +44,7 @@ Item numbers are stable IDs, not order: work follows the order of the list.
 - [x] 19 `feat/action-pr-comment`: action option to post/update a single PR comment with the memo
 - [x] 20 `feat/pytest-plugin`: pytest plugin with `assert_ship(gate)` and a `--celesta-gate` flag
 - [x] 21 `ci/dogfood-gate`: run celesta Gate on celesta's own example agent in CI
-- [ ] 22 `docs/decisions-archive`: write each release's memo into `docs/decisions/`
+- [x] 22 `docs/decisions-archive`: write each release's memo into `docs/decisions/`
 - [ ] 23 `docs/gate-guide`: guide page for adopting the action in another repo
 - [x] 39 `feat/gate-judge-corrected-pass-rate`: correct the candidate pass rate for the judge's measured false-pass/false-fail rates (Rogan-Gladen); show it in the memo and optionally gate on it
 - [x] 40 `feat/gate-sample-size`: flag eval sets too small to detect a `max_regression`-sized drop, and report the sample size needed

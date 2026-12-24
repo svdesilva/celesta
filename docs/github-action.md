@@ -124,3 +124,10 @@ python examples/dogfood/export_results.py out/
 celesta gate examples/dogfood/celesta.yml out/baseline.jsonl out/candidate.jsonl \
   --calibration out/calibration.json
 ```
+
+Each release PR also archives this memo, for the release's version, in
+[Release decisions](decisions/index.md):
+
+```bash
+python examples/dogfood/archive_decision.py           # writes docs/decisions/vX.Y.Z.{md,json}
+```

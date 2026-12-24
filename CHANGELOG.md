@@ -79,6 +79,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `examples/dogfood/celesta.yml` mirrors the example's thresholds. The real run must `SHIP`; a
   negative control with baseline and candidate swapped must not. The example now exposes
   `build_eval_run()` so the in-process and CLI paths share one eval run.
+- Release decisions archive (`docs/decisions/`, in the docs under Releases):
+  `examples/dogfood/archive_decision.py [VERSION]` runs the dogfood gate in-process and writes
+  the memo (`vX.Y.Z.md`, with a provenance note) and the full decision (`vX.Y.Z.json`) for that
+  celesta version, then regenerates the index table (verdict, pass rate, mean delta with CI,
+  failed blockers). HOLDs are archived as HOLDs, and existing entries are never overwritten
+  without `--force`. A test keeps the committed index and memos in sync with their JSON.
+  CONTRIBUTING's release steps now include archiving the memo.
 - Ship-gate playground (`playground/`): a static page that runs the promotion gate and judge calibration in the browser, with four synthetic scenarios, a bootstrap chart, a copyable decision memo and share links. A CI job checks its verdicts against the Python package. `netlify.toml` publishes it.
 - `examples/calibration_noisy_judge.py`: judge calibration demo on the public `noisy_judge_v1`
   set. Reports raw agreement, Cohen's kappa, ECE and false-pass/false-fail rates with row-level
