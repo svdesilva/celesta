@@ -10,7 +10,7 @@
 [![Typed](https://img.shields.io/badge/typing-mypy%20strict-0ea5e9.svg)](https://mypy-lang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981.svg)](LICENSE)
 
-[Documentation](https://svdesilva.github.io/celesta/) · [Architecture & Math](docs/concepts.md) · [Benchmarks](docs/benchmarks.md) · [End-to-End Example](examples/end_to_end_ship_gate.py)
+[Try it in your browser](https://celesta-studio.netlify.app/) · [Documentation](https://svdesilva.github.io/celesta/) · [Architecture & Math](docs/concepts.md) · [Benchmarks](docs/benchmarks.md) · [End-to-End Example](examples/end_to_end_ship_gate.py)
 
 </div>
 
@@ -31,12 +31,12 @@ flowchart LR
     G --> M[Decision Memo<br/>SHIP / HOLD / ROLLBACK]
 ```
 
-**Try the gate without installing anything:** the [ship-gate playground](playground/) runs the same promotion gate in your browser. Paste paired eval scores, get the verdict, the bootstrap interval and the decision memo.
+**Try the gate without installing anything:** the [ship-gate playground](https://celesta-studio.netlify.app/) runs the same promotion gate in your browser. Import paired eval scores with any column names and get the verdict, the bootstrap interval, per-slice results, the cases that moved most, and a decision memo or JSON. Nothing leaves your browser; the source is in [`playground/`](playground/).
 
 ## Quickstart
 
 ```bash
-pip install "celesta @ git+https://github.com/svdesilva/celesta@v0.2.0"
+pip install "celesta @ git+https://github.com/svdesilva/celesta@v0.2.1"
 ```
 
 Already have agent traces? Load an OpenTelemetry GenAI or Langfuse export with
@@ -168,6 +168,19 @@ celesta gate celesta.yml baseline.jsonl candidate.jsonl --markdown memo.md --jso
 `celesta gate` exits 0 on `SHIP` and 1 on `HOLD` or `ROLLBACK`, so it can fail a CI job directly.
 See the [command-line docs](docs/cli.md) for the config and result-file formats, and
 [`examples/gate/`](examples/gate/) for a runnable synthetic example.
+
+In GitHub Actions, the composite action in this repo runs the gate and writes the memo to the
+job summary:
+
+```yaml
+- uses: svdesilva/celesta@main
+  with:
+    config: celesta.yml
+    baseline: evals/baseline.jsonl
+    candidate: evals/candidate.jsonl
+```
+
+See the [GitHub Action docs](docs/github-action.md) for every input and output.
 
 The same gate runs inside pytest: installing celesta registers a plugin with a `celesta_gate`
 fixture and `assert_ship()`, configured by `pytest --celesta-gate celesta.yml`. See the
