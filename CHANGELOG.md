@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   baseline rows by `sample_id`; `--calibration` adds the judge check. Exits 0 on `SHIP`, 1 on
   `HOLD`/`ROLLBACK`, 2 on invalid input. Documented in `docs/cli.md`, with a synthetic example
   in `examples/gate/`.
+- `docs/releases/retro.md`: retro memo across every release decision so far (0.1.0, 0.2.0,
+  0.2.1, folding 0.1.1 into 0.2.0, publish switches, deferring Studio, the
+  playground), drawn from the repository record. A test checks that its releases and dates
+  match the changelog and its links resolve.
 - Typed public API freeze: `celesta.__all__` is the stable surface, pinned by
   `tests/test_public_api.py` (names, `Literal` values, docstrings, fully annotated signatures,
   `py.typed`). Every submodule now declares `__all__`. New `docs/public-api.md` page lists what
