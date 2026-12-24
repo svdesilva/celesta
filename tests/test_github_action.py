@@ -116,7 +116,7 @@ def test_run_scripts_never_interpolate_expressions() -> None:
 def test_every_input_is_used() -> None:
     text = ACTION.read_text(encoding="utf-8")
     for name in _action()["inputs"]:
-        assert f"inputs.{name} }}}}" in text, name
+        assert re.search(rf"inputs\.{re.escape(name)}(?![\w-])", text), name
 
 
 def test_ship_writes_outputs_and_summary(tmp_path: Path) -> None:
@@ -169,3 +169,40 @@ def test_invalid_input_fails_without_a_verdict(tmp_path: Path) -> None:
     assert outputs == {"exit-code": "2"}
     assert not summary.exists()
     assert "::error title=celesta gate::invalid input" in proc.stdout
+
+
+def test_comment_step_is_opt_in_and_runs_after_a_hold() -> None:
+    inputs = _action()["inputs"]
+    assert inputs["comment"]["default"] == "false"
+    assert inputs["github-token"]["default"] == "${{ github.token }}"
+    condition = _step("comment")["if"]
+    # always(): post the memo even when the gate step failed on HOLD or ROLLBACK;
+    # the verdict check skips it on invalid input, where there is no memo.
+    assert "always()" in condition
+    assert "inputs.comment == 'true'" in condition
+    assert "steps.gate.outputs.verdict != ''" in condition
+
+
+def test_comment_step_skips_outside_pull_requests(tmp_path: Path) -> None:
+    proc, _ = _run_gate(tmp_path, **_example())
+    assert proc.returncode == 0, proc.stderr
+    memo = _read_outputs(tmp_path / "output.txt")["memo-path"]
+    script = tmp_path / "comment.sh"
+    script.write_text(_step("comment")["run"], encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GITHUB_")}
+    env.update(
+        PATH=f"{Path(sys.executable).parent}{os.pathsep}{env.get('PATH', '')}",
+        GITHUB_REPOSITORY="octo/demo",
+        CELESTA_GITHUB_TOKEN="dummy",
+        CELESTA_PR_NUMBER="",
+        CELESTA_MEMO=memo,
+    )
+    proc = subprocess.run(
+        ["bash", "--noprofile", "--norc", "-eo", "pipefail", str(script)],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert "not a pull request event" in proc.stdout

@@ -62,6 +62,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   thresholds, release name and seed of a `celesta.yml` given by `--celesta-gate PATH` or the
   `celesta_gate` ini key (defaults otherwise). A missing or invalid config is a pytest usage
   error. Documented in `docs/api/pytest_plugin.md`.
+- GitHub Action `comment: "true"` input: posts the decision memo as a single PR comment,
+  found again by a hidden marker and updated in place on reruns. It also posts on `HOLD` and
+  `ROLLBACK`, skips non-PR events (or targets `pr-number`), and warns instead of failing when
+  the token cannot write (for example on fork PRs). The logic is the stdlib-only
+  `celesta.github_comment` module, also runnable as `python -m celesta.github_comment`.
 - Ship-gate playground (`playground/`): a static page that runs the promotion gate and judge calibration in the browser, with four synthetic scenarios, a bootstrap chart, a copyable decision memo and share links. A CI job checks its verdicts against the Python package. `netlify.toml` publishes it.
 - `examples/calibration_noisy_judge.py`: judge calibration demo on the public `noisy_judge_v1`
   set. Reports raw agreement, Cohen's kappa, ECE and false-pass/false-fail rates with row-level
