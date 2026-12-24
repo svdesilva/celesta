@@ -15,6 +15,16 @@ from pydantic import BaseModel, Field, model_validator
 
 from celesta.traces import TraceGraph
 
+__all__ = [
+    "Criterion",
+    "CriterionResult",
+    "CriterionScorer",
+    "EvalResult",
+    "EvalSample",
+    "JudgeVerdict",
+    "Rubric",
+]
+
 
 class EvalSample(BaseModel):
     """A single evaluation input/output pair with optional execution trace."""

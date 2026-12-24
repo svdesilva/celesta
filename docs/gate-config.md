@@ -37,6 +37,7 @@ thresholds:
 | `max_mean_cost_usd` | number ≥ 0 or `null` | `null` | `mean_cost_budget`, when candidate rows carry `cost_usd`. |
 | `require_calibrated_judge` | boolean | `true` | Whether a failing `judge_calibration` check blocks or only warns. |
 | `max_policy_denies` | integer ≥ 0 | `0` | `policy_guardrails` (Python API only for now). |
+| `correct_pass_rate_for_judge` | boolean | `false` | `rubric_pass_rate` uses the judge-corrected pass rate when `--calibration` is given. |
 
 How each check decides, and how the verdict follows from the checks, is in the
 [gate checks table](api/gates.md#gate-checks). The statistics behind

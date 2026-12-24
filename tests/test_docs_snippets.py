@@ -11,7 +11,16 @@ API_DOCS = Path(__file__).resolve().parents[1] / "docs" / "api"
 SRC = Path(__file__).resolve().parents[1] / "src" / "celesta"
 # Modules whose page carries a runnable "## Usage" snippet. The importers (otel, langfuse)
 # read files from disk, so their pages show usage without running it here.
-MODULES = ["adapters", "calibration", "gates", "github_comment", "policies", "rubrics", "traces"]
+MODULES = [
+    "adapters",
+    "calibration",
+    "gates",
+    "github_comment",
+    "policies",
+    "pytest_plugin",
+    "rubrics",
+    "traces",
+]
 IMPORTERS = ["langfuse", "otel"]
 _PYTHON_BLOCK = re.compile(r"^```python\n(.*?)^```$", re.DOTALL | re.MULTILINE)
 
