@@ -36,7 +36,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `seed`, `thresholds`), with `GateConfig.from_yaml()`. `celesta gate` now validates its config
   with it. The JSON Schema is published at `docs/schemas/celesta-gate.schema.json` for editor
   completion, a test keeps it in sync, and `docs/gate-config.md` documents every key.
-- Ship-gate playground (`playground/`): a static page that runs the promotion gate and judge calibration in the browser, with four synthetic scenarios, a bootstrap chart, a copyable decision memo and share links. A CI job checks its verdicts against the Python package. `netlify.toml` publishes it.
+
+### Changed
+- `GateThresholds` now rejects unknown fields and out-of-range values (for example
+  `min_pass_rate` outside [0, 1] or a negative `max_regression`) instead of ignoring or
+  accepting them.
+
+## [0.2.1] - 2026-12-12
+
+### Added
+- Ship-gate playground (`playground/`): a static page that runs the promotion gate and judge
+  calibration in the browser, with four synthetic scenarios, a bootstrap chart, a copyable
+  decision memo and share links. A CI job checks its verdicts against the Python package.
+  `netlify.toml` publishes it.
 - `examples/calibration_noisy_judge.py`: judge calibration demo on the public `noisy_judge_v1`
   set. Reports raw agreement, Cohen's kappa, ECE and false-pass/false-fail rates with row-level
   bootstrap 95% CIs, annotator-vs-annotator kappa for context, per-slice metrics and the
@@ -46,16 +58,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exits 1, listing each changed, missing or new metric, if the results drift from the committed
   `results.json` (absolute tolerance `1e-5`, configurable with `--tolerance`). A new
   `benchmarks` CI job runs it, plus `build_noisy_dataset.py --check`, on every push and PR.
-
-### Changed
-- `GateThresholds` now rejects unknown fields and out-of-range values (for example
-  `min_pass_rate` outside [0, 1] or a negative `max_regression`) instead of ignoring or
-  accepting them.
-- `benchmarks/run_benchmarks.py` imports matplotlib lazily with the headless `Agg` backend and
-  takes an output directory for its plots.
 - `docs/statistics.md`: concepts page on the paired bootstrap CI, Wald's SPRT and ECE, with the
   formulas as implemented, how the gate uses each one, and their assumptions and caveats. Its
   worked examples run in CI. The docs site now loads MathJax so formulas render.
+
+- `docs/blog/why-ship-gates-need-statistics.md`: launch write-up on why release gates need
+  statistics. Simulations show a "mean went up" rule shipping a 4-point regression 20.5% of
+  the time on 25 tasks (the bootstrap gate: 1%), SPRT stopping a regressed canary after ~14
+  requests instead of 200, and the `noisy_judge_v1` judge shrinking every true regression by
+  about 30%. Its code blocks run in CI. New `Blog` section in the docs navigation.
+
+### Changed
+- Ship-gate playground: the import, "how it works" and shortcut windows all open at one size
+  (720 × 680 on desktop, nearly full screen on phones); long content scrolls inside.
+- Ship-gate playground: the three "how it works" cards are always the same height, side by
+  side or stacked, with their text centred.
+- The live playground at https://celesta-studio.netlify.app/ is linked from the README, the docs home page, the docs
+  navigation and the launch post, and the page declares it as its canonical address.
+- Ship-gate playground redesign: warm editorial look (self-hosted Fraunces and Geist, no
+  third-party font requests), a three-step "how it works" strip, a verdict tile coloured by the
+  decision with key numbers (change, 95% interval, pass rate, cases), a "what would change
+  this" estimate of how many more cases a thin-evidence hold needs (`moreCasesNeeded`, with
+  tests), drag-and-drop CSV input, a CSV template, threshold reset and plainer threshold labels,
+  links to the docs, and phone layout fixes. Checked with axe-core (no WCAG A/AA violations
+  in light or dark mode). `netlify.toml` now skips builds when nothing the site serves changed.
+- Ship-gate playground is now a full app: dark by default with a remembered light/dark
+  toggle; an import window that maps any column names (`inferColumns`), rescales 0–100 scores,
+  lists bad rows and previews what the gate will read (`readCases`); per-slice paired
+  intervals with flags (`sliceBreakdown`); the cases that moved most (`topMovers`); a
+  verdict-by-floor sensitivity strip; Strict/Balanced/Lenient presets; JSON export
+  (`decisionJson`) beside the Markdown memo; "how the gate decides" and keyboard-shortcut
+  windows; toasts. Sample CSVs gain a `slice` column (verdicts unchanged). Lighthouse:
+  accessibility, best practices and SEO 100.
+- `benchmarks/run_benchmarks.py` imports matplotlib lazily with the headless `Agg` backend and
+  takes an output directory for its plots.
 
 ## [0.2.0] - 2026-12-09
 

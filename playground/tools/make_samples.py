@@ -21,6 +21,8 @@ from celesta.rubrics import EvalResult
 OUT = Path(__file__).resolve().parent.parent / "samples"
 N = 160
 BUDGETS = {"max_p95_latency_ms": 3000.0, "max_mean_cost_usd": 0.01}
+# Ticket categories, assigned round-robin so they do not touch the random draws.
+SLICES = ("billing", "login", "refunds", "shipping")
 
 
 def clip(x: np.ndarray) -> np.ndarray:
@@ -110,6 +112,7 @@ def main() -> None:
             w.writerow(
                 [
                     "case_id",
+                    "slice",
                     "baseline_score",
                     "candidate_score",
                     "candidate_passed",
@@ -123,6 +126,7 @@ def main() -> None:
                 w.writerow(
                     [
                         f"t{i + 1:03d}",
+                        SLICES[i % len(SLICES)],
                         f"{base[i]:.3f}",
                         f"{cand[i]:.3f}",
                         int(passed),
