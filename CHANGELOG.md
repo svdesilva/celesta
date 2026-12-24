@@ -24,6 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   set, and label each one pass or fail (keys `P` / `F`) with the judge's score hidden until it
   is labeled. Labels can be changed or cleared, and export as a `CalibrationPair` list
   (`calibration_pairs.json`) that `celesta calibrate` and `celesta gate --calibration` read.
+- Studio calibration view (`/calibration`): runs `JudgeCalibrator` on your labels (or an
+  uploaded calibration pairs file) and shows the trustworthy/not verdict, kappa, raw agreement,
+  ECE, false-pass and false-fail rates, Spearman rho, the calibrator's warnings, a reliability
+  diagram (inline SVG, dot size by bin count), the judge-vs-human agreement table and per-slice
+  metrics. The pass threshold and the kappa, ECE and false-pass limits are adjustable.
 
 ### Added
 - `segment_non_regression` gate check: pass `segments` (sample_id to segment name) to

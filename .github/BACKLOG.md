@@ -58,7 +58,7 @@ Taken off hold after v0.3.0 (2026-12-24).
 - [x] 25 `feat/studio-skeleton`: `celesta studio` command launching a minimal local web app (FastAPI + HTMX or Streamlit, optional `studio` extra)
 - [x] 26 `feat/studio-trace-viewer`: upload JSONL, render critical path, loops and cost
 - [x] 27 `feat/studio-labeling`: label samples pass/fail to build a calibration set
-- [ ] 28 `feat/studio-calibration-view`: reliability diagram + kappa from labels
+- [x] 28 `feat/studio-calibration-view`: reliability diagram + kappa from labels
 - [ ] 29 `feat/studio-memo-export`: export decision memo as Markdown
 - [ ] 30 `test/studio-e2e`: end-to-end tests for the app
 - [ ] 31 `deploy/studio-demo`: deploy config for a public demo with sample data only

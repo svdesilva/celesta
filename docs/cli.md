@@ -101,6 +101,10 @@ traces" loads three synthetic runs to try it.
 you to mark pass or fail (keys `P` and `F`). "Download calibration pairs" saves your labels
 as a `CalibrationPair` list for `celesta calibrate` or `celesta gate --calibration`.
 
+**Calibration** (`/calibration`) runs `JudgeCalibrator` on those labels, or on an uploaded
+pairs file, and shows whether the judge is trustworthy: kappa, ECE, false-pass and
+false-fail rates, a reliability diagram, an agreement table and per-slice numbers.
+
 Studio reads only the files you upload and keeps them in memory; stopping the process
 discards them. Without the extra installed, the command prints the install line and exits
 with code `2`.

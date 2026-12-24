@@ -23,6 +23,7 @@ NAV: list[tuple[str, str, str]] = [
     ("home", "/", "Home"),
     ("traces", "/traces", "Traces"),
     ("label", "/label", "Label"),
+    ("calibration", "/calibration", "Calibration"),
 ]
 
 
