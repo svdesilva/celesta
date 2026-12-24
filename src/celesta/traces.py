@@ -10,6 +10,16 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+__all__ = [
+    "LoopFinding",
+    "Span",
+    "SpanKind",
+    "SpanStatus",
+    "TraceDiagnostics",
+    "TraceGraph",
+    "cluster_traces",
+]
+
 SpanKind = Literal["agent", "llm", "tool", "retrieval", "guardrail", "handoff"]
 SpanStatus = Literal["ok", "error", "blocked", "timeout"]
 
