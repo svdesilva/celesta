@@ -83,10 +83,10 @@ nav:
       - "0.2.1": releases/v0.2.1.md
       - "0.2.0": releases/v0.2.0.md
       - "Retro: release decisions": releases/retro.md
+      - Release decisions: decisions/index.md
   - Blog:
       - blog/index.md
       - Why ship gates need statistics: blog/why-ship-gates-need-statistics.md
-      - Release decisions: decisions/index.md
   - Benchmarks: benchmarks.md
   - Playground: https://celesta-studio.netlify.app/
   - Examples: examples.md
