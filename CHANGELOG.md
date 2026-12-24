@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `seed`, `thresholds`), with `GateConfig.from_yaml()`. `celesta gate` now validates its config
   with it. The JSON Schema is published at `docs/schemas/celesta-gate.schema.json` for editor
   completion, a test keeps it in sync, and `docs/gate-config.md` documents every key.
+- `docs/releases/retro.md`: retro memo across every release decision so far (0.1.0, 0.2.0,
+  0.2.1, folding 0.1.1 into 0.2.0, publish switches, deferring Studio, the
+  playground), drawn from the repository record. A test checks that its releases and dates
+  match the changelog and its links resolve.
 
 ### Changed
 - `GateThresholds` now rejects unknown fields and out-of-range values (for example
