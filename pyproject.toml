@@ -67,6 +67,9 @@ all = [
 [project.scripts]
 celesta = "celesta.cli:main"
 
+[project.entry-points.pytest11]
+celesta = "celesta.pytest_plugin"
+
 [project.urls]
 Homepage = "https://github.com/svdesilva/celesta"
 Documentation = "https://svdesilva.github.io/celesta/"

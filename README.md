@@ -182,6 +182,10 @@ job summary:
 
 See the [GitHub Action docs](docs/github-action.md) for every input and output.
 
+The same gate runs inside pytest: installing celesta registers a plugin with a `celesta_gate`
+fixture and `assert_ship()`, configured by `pytest --celesta-gate celesta.yml`. See the
+[pytest plugin docs](docs/api/pytest_plugin.md).
+
 ## Development
 
 ```bash
