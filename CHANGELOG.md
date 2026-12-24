@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `celesta gate CONFIG BASELINE CANDIDATE`: runs the promotion gate on per-sample result files
+  (JSONL or a JSON array) with a YAML gate config, and writes the decision memo as Markdown
+  (`--markdown`) and/or JSON (`--json`, `-` for stdout). Candidate rows are paired with
+  baseline rows by `sample_id`; `--calibration` adds the judge check. Exits 0 on `SHIP`, 1 on
+  `HOLD`/`ROLLBACK`, 2 on invalid input. Documented in `docs/cli.md`, with a synthetic example
+  in `examples/gate/`.
 - Typed public API freeze: `celesta.__all__` is the stable surface, pinned by
   `tests/test_public_api.py` (names, `Literal` values, docstrings, fully annotated signatures,
   `py.typed`). Every submodule now declares `__all__`. New `docs/public-api.md` page lists what
