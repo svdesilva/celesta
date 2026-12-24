@@ -64,6 +64,7 @@ nav:
   - Command line: cli.md
   - Public API: public-api.md
   - Gate config: gate-config.md
+  - GitHub Action: github-action.md
   - Primitives:
       - Traces: api/traces.md
       - Langfuse import: api/langfuse.md

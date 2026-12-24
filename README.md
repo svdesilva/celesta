@@ -169,6 +169,19 @@ celesta gate celesta.yml baseline.jsonl candidate.jsonl --markdown memo.md --jso
 See the [command-line docs](docs/cli.md) for the config and result-file formats, and
 [`examples/gate/`](examples/gate/) for a runnable synthetic example.
 
+In GitHub Actions, the composite action in this repo runs the gate and writes the memo to the
+job summary:
+
+```yaml
+- uses: svdesilva/celesta@main
+  with:
+    config: celesta.yml
+    baseline: evals/baseline.jsonl
+    candidate: evals/candidate.jsonl
+```
+
+See the [GitHub Action docs](docs/github-action.md) for every input and output.
+
 ## Development
 
 ```bash
