@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-24
+
 ### Added
 - `segment_non_regression` gate check: pass `segments` (sample_id to segment name) to
   `PromotionGate.evaluate`, or a `segment` field on `celesta gate` result rows, and each

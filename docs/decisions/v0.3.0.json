@@ -1,0 +1,70 @@
+{
+  "release_name": "celesta v0.3.0",
+  "verdict": "SHIP",
+  "checks": [
+    {
+      "name": "statistical_non_regression",
+      "passed": true,
+      "severity": "blocker",
+      "detail": "Delta=+0.0189, 95% CI=[+0.0073, +0.0320] (allowed floor >= -0.0200)."
+    },
+    {
+      "name": "rubric_pass_rate",
+      "passed": true,
+      "severity": "blocker",
+      "detail": "Pass rate 100.0% vs minimum 85.0%."
+    },
+    {
+      "name": "sample_size",
+      "passed": true,
+      "severity": "warning",
+      "detail": "12 paired samples; 11 needed for 80% power against a 0.020 regression (delta sd=0.023). Smallest margin this set supports: 0.019."
+    },
+    {
+      "name": "hard_veto_rate",
+      "passed": true,
+      "severity": "blocker",
+      "detail": "Veto rate 0.0% vs max 0.0%."
+    },
+    {
+      "name": "judge_calibration",
+      "passed": true,
+      "severity": "blocker",
+      "detail": "kappa=0.909, ECE=0.100, false_pass=0.0%."
+    },
+    {
+      "name": "p95_latency_budget",
+      "passed": true,
+      "severity": "blocker",
+      "detail": "P95 latency 989.0ms vs budget 1200.0ms."
+    },
+    {
+      "name": "mean_cost_budget",
+      "passed": true,
+      "severity": "blocker",
+      "detail": "Mean cost $0.0090 vs budget $0.0150."
+    }
+  ],
+  "bootstrap": {
+    "baseline_mean": 0.956031,
+    "candidate_mean": 0.974888,
+    "mean_delta": 0.018857,
+    "ci_low": 0.007317,
+    "ci_high": 0.032028,
+    "alpha": 0.05,
+    "n_resamples": 2000,
+    "paired": true,
+    "p_value_non_inferior": 0.0
+  },
+  "candidate_pass_rate": 1.0,
+  "candidate_veto_rate": 0.0,
+  "judge_corrected_pass_rate": 1.0,
+  "sample_count": 12,
+  "required_sample_size": 11,
+  "segments": [],
+  "rollback_triggers": [
+    "Auto-rollback if canary veto rate exceeds 1.0%.",
+    "Auto-rollback if SPRT canary drops below baseline minus 0.02.",
+    "Page on-call & shed traffic if P95 latency > 1200ms for 5m."
+  ]
+}
