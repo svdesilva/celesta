@@ -169,6 +169,23 @@ celesta gate celesta.yml baseline.jsonl candidate.jsonl --markdown memo.md --jso
 See the [command-line docs](docs/cli.md) for the config and result-file formats, and
 [`examples/gate/`](examples/gate/) for a runnable synthetic example.
 
+In GitHub Actions, the composite action in this repo runs the gate and writes the memo to the
+job summary:
+
+```yaml
+- uses: svdesilva/celesta@main
+  with:
+    config: celesta.yml
+    baseline: evals/baseline.jsonl
+    candidate: evals/candidate.jsonl
+```
+
+See the [GitHub Action docs](docs/github-action.md) for every input and output.
+
+The same gate runs inside pytest: installing celesta registers a plugin with a `celesta_gate`
+fixture and `assert_ship()`, configured by `pytest --celesta-gate celesta.yml`. See the
+[pytest plugin docs](docs/api/pytest_plugin.md).
+
 ## Development
 
 ```bash
