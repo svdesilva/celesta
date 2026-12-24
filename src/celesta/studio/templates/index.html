@@ -22,6 +22,11 @@
     <p class="muted">{% if store.samples %}{{ store.labels|length }} of {{ store.samples|length }} labeled{% else %}Nothing loaded{% endif %}</p>
     <a class="button" href="/label">Start labeling</a>
   </article>
+  <article class="card">
+    <h2>Calibration</h2>
+    <p>Check whether the judge agrees with your labels: kappa, ECE, false passes and a reliability diagram.</p>
+    <a class="button" href="/calibration">Check the judge</a>
+  </article>
 </section>
 
 <form method="post" action="/reset" class="reset">

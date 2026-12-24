@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Calibration · celesta Studio{% endblock %}
+{% block content %}
+<h1>Judge calibration</h1>
+<p class="lede">
+  Can the automated judge stand in for a person? This compares its scores with human
+  pass/fail labels, using the same <code>JudgeCalibrator</code> the gate uses.
+</p>
+
+{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+
+<div class="toolbar">
+  <form method="get" action="/calibration" class="upload">
+    <label>Pass threshold <input type="number" name="threshold" min="0" max="1" step="0.01" value="{{ settings.threshold }}"></label>
+    <label>Min kappa <input type="number" name="min_kappa" min="-1" max="1" step="0.01" value="{{ settings.min_kappa }}"></label>
+    <label>Max ECE <input type="number" name="max_ece" min="0" max="1" step="0.01" value="{{ settings.max_ece }}"></label>
+    <label>Max false-pass rate <input type="number" name="max_false_pass" min="0" max="1" step="0.01" value="{{ settings.max_false_pass }}"></label>
+    <button type="submit">Recompute</button>
+  </form>
+</div>
+<div class="toolbar">
+  <form method="post" action="/calibration/upload" enctype="multipart/form-data" class="upload">
+    <label>Or a calibration pairs file (JSON) <input type="file" name="file" required></label>
+    <button type="submit" class="secondary">Use this file</button>
+  </form>
+  {% if store.uploaded_pairs is not none %}
+  <form method="post" action="/calibration/use-labels">
+    <button type="submit" class="secondary">Use my labels instead</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if not report %}
+<p class="notice">
+  {% if pairs %}One labeled sample is not enough to measure agreement. {% endif %}
+  Label at least two samples on the <a href="/label">Label</a> page, or upload a calibration pairs file.
+</p>
+{% else %}
+<p class="muted">{{ report.sample_count }} pairs from {{ source }}, pass threshold {{ "%.2f"|format(report.pass_threshold) }}</p>
+
+<div class="verdict {{ 'ship' if report.is_trustworthy else 'rollback' }}" role="status">
+  <strong>{{ "Trustworthy" if report.is_trustworthy else "Not trustworthy" }}</strong>
+  {% if report.is_trustworthy %}
+  The judge clears the kappa, ECE and false-pass limits, so the gate can rely on it.
+  {% else %}
+  The judge misses at least one limit; a gate given this report will hold.
+  {% endif %}
+</div>
+
+<dl class="stats">
+  <div><dt>Cohen's kappa</dt><dd>{{ "%.3f"|format(report.cohens_kappa) }}</dd></div>
+  <div><dt>Raw agreement</dt><dd>{{ "%.1f"|format(report.raw_agreement * 100) }}%</dd></div>
+  <div><dt>ECE</dt><dd>{{ "%.3f"|format(report.ece) }}</dd></div>
+  <div><dt>False-pass rate</dt><dd>{{ "%.1f"|format(report.false_pass_rate * 100) }}%</dd></div>
+  <div><dt>False-fail rate</dt><dd>{{ "%.1f"|format(report.false_fail_rate * 100) }}%</dd></div>
+  <div><dt>Spearman ρ</dt><dd>{{ "%.3f"|format(report.spearman_rho) }}</dd></div>
+</dl>
+
+{% if report.warnings %}
+<ul class="notice warnings">{% for w in report.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+{% endif %}
+
+<div class="cards">
+  <article class="card">
+    <h2>Reliability diagram</h2>
+    {% set size = plot.size %}{% set pad = plot.pad %}
+    <svg viewBox="0 0 {{ size + pad * 2 }} {{ size + pad * 2 }}" role="img" class="reliability"
+         aria-labelledby="rel-title rel-desc">
+      <title id="rel-title">Reliability diagram</title>
+      <desc id="rel-desc">Judge confidence per bin against the share of those samples humans passed. Points on the diagonal are perfectly calibrated.</desc>
+      <rect x="{{ pad }}" y="{{ pad }}" width="{{ size }}" height="{{ size }}" class="frame"/>
+      {% for t in [0.25, 0.5, 0.75] %}
+      <line x1="{{ pad + t * size }}" y1="{{ pad }}" x2="{{ pad + t * size }}" y2="{{ pad + size }}" class="grid"/>
+      <line x1="{{ pad }}" y1="{{ pad + t * size }}" x2="{{ pad + size }}" y2="{{ pad + t * size }}" class="grid"/>
+      {% endfor %}
+      <line x1="{{ pad }}" y1="{{ pad + size }}" x2="{{ pad + size }}" y2="{{ pad }}" class="diagonal"/>
+      {% for t in [0, 0.5, 1] %}
+      <text x="{{ pad + t * size }}" y="{{ pad + size + 16 }}" text-anchor="middle">{{ t }}</text>
+      <text x="{{ pad - 8 }}" y="{{ pad + (1 - t) * size + 4 }}" text-anchor="end">{{ t }}</text>
+      {% endfor %}
+      <text x="{{ pad + size / 2 }}" y="{{ pad + size + 36 }}" text-anchor="middle" class="axis">Judge confidence</text>
+      <text transform="translate(12 {{ pad + size / 2 }}) rotate(-90)" text-anchor="middle" class="axis">Human pass rate</text>
+      {% for p in points %}
+      <circle cx="{{ '%.1f'|format(p.x) }}" cy="{{ '%.1f'|format(p.y) }}" r="{{ '%.1f'|format(p.r) }}" class="point">
+        <title>{{ p.bin.count }} samples, confidence {{ "%.2f"|format(p.bin.avg_confidence) }}, humans passed {{ "%.0f"|format(p.bin.empirical_accuracy * 100) }}%</title>
+      </circle>
+      {% endfor %}
+    </svg>
+    <p class="muted">Dot size shows how many samples fall in each bin. Below the diagonal, the judge is more confident than people are.</p>
+  </article>
+  <article class="card">
+    <h2>Agreement at {{ "%.2f"|format(settings.threshold) }}</h2>
+    <table>
+      <thead><tr><th></th><th class="num">Judge pass</th><th class="num">Judge fail</th></tr></thead>
+      <tbody>
+        <tr><th>Human pass</th><td class="num">{{ counts.both_pass }}</td><td class="num">{{ counts.false_fail }}</td></tr>
+        <tr><th>Human fail</th><td class="num">{{ counts.false_pass }}</td><td class="num">{{ counts.both_fail }}</td></tr>
+      </tbody>
+    </table>
+    <p class="muted">A false pass is a sample the judge passed and a person failed: the error that lets regressions ship.</p>
+  </article>
+</div>
+
+{% if report.slices %}
+<h2>By slice</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Slice</th><th class="num">Samples</th><th class="num">Kappa</th><th class="num">False pass</th><th class="num">False fail</th><th class="num">Mean bias</th></tr></thead>
+  <tbody>
+  {% for s in report.slices %}
+  <tr>
+    <td>{{ s.slice_name }}</td><td class="num">{{ s.sample_count }}</td>
+    <td class="num">{{ "%.3f"|format(s.cohens_kappa) }}</td>
+    <td class="num">{{ "%.1f"|format(s.false_pass_rate * 100) }}%</td>
+    <td class="num">{{ "%.1f"|format(s.false_fail_rate * 100) }}%</td>
+    <td class="num">{{ "%+.3f"|format(s.mean_bias) }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

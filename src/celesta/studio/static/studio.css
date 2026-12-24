@@ -97,3 +97,16 @@ progress { width: 100%; height: 0.6rem; margin: 0.25rem 0 1rem; accent-color: va
 .verdicts .fail { background: var(--rollback); border-color: var(--rollback); color: #fff; }
 kbd { font: 0.75rem ui-monospace, monospace; border: 1px solid currentColor; border-radius: 3px; padding: 0 0.25rem; margin-left: 0.3rem; opacity: 0.8; }
 .sample { margin-bottom: 1.75rem; }
+
+.verdict { border-left: 6px solid var(--hold); background: var(--card); border-radius: 8px; padding: 0.75rem 1rem; margin: 1rem 0; }
+.verdict.ship { border-left-color: var(--ship); }
+.verdict.rollback { border-left-color: var(--rollback); }
+.verdict strong { display: block; font-size: 1.15rem; }
+.warnings { padding-left: 2rem; }
+.reliability { width: 100%; max-width: 420px; display: block; }
+.reliability text { font-size: 11px; fill: var(--muted); }
+.reliability .axis { font-size: 12px; fill: var(--fg); }
+.reliability .frame { fill: none; stroke: var(--line); }
+.reliability .grid { stroke: var(--line); stroke-dasharray: 2 4; }
+.reliability .diagonal { stroke: var(--muted); stroke-dasharray: 6 4; }
+.reliability .point { fill: var(--crit); fill-opacity: 0.8; stroke: var(--card); stroke-width: 1.5; }
