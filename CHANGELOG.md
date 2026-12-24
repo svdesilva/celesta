@@ -34,6 +34,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   calibration set, and get the verdict, every check with its severity, the memo preview and
   downloads as Markdown (`memo-<release>.md`) and JSON. Decisions are identical to
   `celesta gate` on the same inputs.
+- Studio public-demo mode, `celesta studio --demo` / `create_app(demo=True)`: each visitor gets
+  a session cookie (HttpOnly, SameSite=Lax, Secure behind HTTPS) and their own in-memory
+  session preloaded with the synthetic samples, capped at 200 sessions (least recently used
+  dropped); upload routes return 403 and their forms are hidden; a banner says the data is
+  synthetic. Deploy config: `deploy/studio-demo/Dockerfile` (non-root, health check) and a
+  Render Blueprint, `render.yaml`. The example-files memo can now add the judge check too.
 
 ### Changed
 - `celesta.cli` exposes the gate's core as `run_gate(config, baseline, candidate,

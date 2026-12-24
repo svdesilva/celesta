@@ -29,7 +29,14 @@ NAV: list[tuple[str, str, str]] = [
 
 
 def get_store(request: Request) -> StudioStore:
-    """Return the store for the session behind ``request``."""
+    """Return the store for the session behind ``request``.
+
+    In demo mode a middleware puts the visitor's own store on ``request.state``; otherwise
+    the app serves one store.
+    """
+    session_store: StudioStore | None = getattr(request.state, "store", None)
+    if session_store is not None:
+        return session_store
     store: StudioStore = request.app.state.store
     return store
 
@@ -40,5 +47,11 @@ def render(request: Request, template: str, **context: Any) -> HTMLResponse:
     return TEMPLATES.TemplateResponse(
         request,
         template,
-        {"version": __version__, "nav": NAV, "store": get_store(request), **context},
+        {
+            "version": __version__,
+            "nav": NAV,
+            "store": get_store(request),
+            "demo": request.app.state.demo,
+            **context,
+        },
     )
