@@ -59,7 +59,7 @@ Taken off hold after v0.3.0 (2026-12-24).
 - [x] 26 `feat/studio-trace-viewer`: upload JSONL, render critical path, loops and cost
 - [x] 27 `feat/studio-labeling`: label samples pass/fail to build a calibration set
 - [x] 28 `feat/studio-calibration-view`: reliability diagram + kappa from labels
-- [ ] 29 `feat/studio-memo-export`: export decision memo as Markdown
+- [x] 29 `feat/studio-memo-export`: export decision memo as Markdown
 - [ ] 30 `test/studio-e2e`: end-to-end tests for the app
 - [ ] 31 `deploy/studio-demo`: deploy config for a public demo with sample data only
 - [ ] 32 `docs/studio-guide`

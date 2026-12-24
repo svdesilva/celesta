@@ -27,6 +27,12 @@
     <p>Check whether the judge agrees with your labels: kappa, ECE, false passes and a reliability diagram.</p>
     <a class="button" href="/calibration">Check the judge</a>
   </article>
+  <article class="card">
+    <h2>Memo</h2>
+    <p>Run the ship gate on baseline and candidate results and download the decision memo.</p>
+    <p class="muted">{% if store.decision %}Last verdict: {{ store.decision.verdict }}{% else %}No decision yet{% endif %}</p>
+    <a class="button" href="/memo">Write the memo</a>
+  </article>
 </section>
 
 <form method="post" action="/reset" class="reset">

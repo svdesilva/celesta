@@ -16,7 +16,7 @@ from rich.table import Table
 
 from celesta import __version__
 from celesta.calibration import CalibrationPair, CalibrationReport, JudgeCalibrator
-from celesta.gates import GateConfig, PromotionGate
+from celesta.gates import GateConfig, GateDecision, PromotionGate
 from celesta.policies import PolicyEngine, PolicySet
 from celesta.rubrics import EvalResult
 from celesta.traces import TraceGraph
@@ -109,9 +109,14 @@ class GateResultRecord(BaseModel):
 
 def load_gate_results(path: Path) -> list[GateResultRecord]:
     """Read per-sample results from a JSON array or a JSONL file."""
-    text = path.read_text(encoding="utf-8").strip()
+    return parse_gate_results(path.read_text(encoding="utf-8"), str(path))
+
+
+def parse_gate_results(text: str, source: str = "results") -> list[GateResultRecord]:
+    """Parse per-sample results from JSON-array or JSONL text; ``source`` names it in errors."""
+    text = text.strip()
     if not text:
-        raise ValueError(f"{path}: result file is empty.")
+        raise ValueError(f"{source}: result file is empty.")
     items: list[Any]
     if text.startswith("["):
         items = json.loads(text)
@@ -122,10 +127,10 @@ def load_gate_results(path: Path) -> list[GateResultRecord]:
         try:
             records.append(GateResultRecord.model_validate(item))
         except ValidationError as exc:
-            raise ValueError(f"{path}: record {index} is invalid: {exc}") from exc
+            raise ValueError(f"{source}: record {index} is invalid: {exc}") from exc
     ids = [r.sample_id for r in records]
     if len(set(ids)) != len(ids):
-        raise ValueError(f"{path}: sample_id values must be unique.")
+        raise ValueError(f"{source}: sample_id values must be unique.")
     return records
 
 
@@ -174,6 +179,39 @@ def _write(target: str, text: str) -> None:
         Path(target).write_text(text, encoding="utf-8")
 
 
+def run_gate(
+    config: GateConfig,
+    baseline: list[GateResultRecord],
+    candidate: list[GateResultRecord],
+    calibration_pairs: Sequence[CalibrationPair] | None = None,
+    release: str | None = None,
+) -> GateDecision:
+    """Run the promotion gate on parsed result rows, exactly as ``celesta gate`` does.
+
+    Candidate rows are paired with baseline rows by ``sample_id``. ``calibration_pairs``
+    adds the judge check; ``release`` overrides the config's release name.
+    """
+    pass_threshold = config.pass_threshold
+    candidate = _align(baseline, candidate)
+    calibration: CalibrationReport | None = None
+    if calibration_pairs is not None:
+        calibration = JudgeCalibrator(pass_threshold=pass_threshold).evaluate(calibration_pairs)
+    latencies = [r.latency_ms for r in candidate if r.latency_ms is not None]
+    costs = [r.cost_usd for r in candidate if r.cost_usd is not None]
+    segments = {r.sample_id: r.segment for r in candidate if r.segment is not None}
+    segments.update({r.sample_id: r.segment for r in baseline if r.segment is not None})
+    return PromotionGate(config.thresholds).evaluate(
+        release or config.release,
+        _to_eval_results(baseline, pass_threshold),
+        _to_eval_results(candidate, pass_threshold),
+        calibration=calibration,
+        candidate_latencies_ms=latencies or None,
+        candidate_costs_usd=costs or None,
+        segments=segments or None,
+        seed=config.seed,
+    )
+
+
 def _cmd_gate(args: argparse.Namespace, console: Console) -> int:
     err = Console(stderr=True)
     if args.markdown == "-" and args.json == "-":
@@ -181,27 +219,16 @@ def _cmd_gate(args: argparse.Namespace, console: Console) -> int:
         return 2
     try:
         config = GateConfig.from_yaml(args.config)
-        pass_threshold = config.pass_threshold
-        baseline = load_gate_results(args.baseline)
-        candidate = _align(baseline, load_gate_results(args.candidate))
-        calibration: CalibrationReport | None = None
+        pairs: list[CalibrationPair] | None = None
         if args.calibration is not None:
             raw = json.loads(args.calibration.read_text(encoding="utf-8"))
             pairs = [CalibrationPair.model_validate(item) for item in raw]
-            calibration = JudgeCalibrator(pass_threshold=pass_threshold).evaluate(pairs)
-        latencies = [r.latency_ms for r in candidate if r.latency_ms is not None]
-        costs = [r.cost_usd for r in candidate if r.cost_usd is not None]
-        segments = {r.sample_id: r.segment for r in candidate if r.segment is not None}
-        segments.update({r.sample_id: r.segment for r in baseline if r.segment is not None})
-        decision = PromotionGate(config.thresholds).evaluate(
-            args.release or config.release,
-            _to_eval_results(baseline, pass_threshold),
-            _to_eval_results(candidate, pass_threshold),
-            calibration=calibration,
-            candidate_latencies_ms=latencies or None,
-            candidate_costs_usd=costs or None,
-            segments=segments or None,
-            seed=config.seed,
+        decision = run_gate(
+            config,
+            load_gate_results(args.baseline),
+            load_gate_results(args.candidate),
+            calibration_pairs=pairs,
+            release=args.release,
         )
     except (OSError, ValueError, ValidationError, yaml.YAMLError) as exc:
         err.print(f"[red]celesta gate: {exc}[/red]", markup=True, highlight=False)

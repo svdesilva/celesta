@@ -29,6 +29,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ECE, false-pass and false-fail rates, Spearman rho, the calibrator's warnings, a reliability
   diagram (inline SVG, dot size by bin count), the judge-vs-human agreement table and per-slice
   metrics. The pass threshold and the kappa, ECE and false-pass limits are adjustable.
+- Studio memo export (`/memo`): upload baseline and candidate result files and an optional
+  `celesta.yml` (or use the bundled example), optionally add the judge check from the current
+  calibration set, and get the verdict, every check with its severity, the memo preview and
+  downloads as Markdown (`memo-<release>.md`) and JSON. Decisions are identical to
+  `celesta gate` on the same inputs.
+
+### Changed
+- `celesta.cli` exposes the gate's core as `run_gate(config, baseline, candidate,
+  calibration_pairs=None, release=None)` and `parse_gate_results(text, source)`, which
+  `celesta gate` and Studio share. The command's behaviour is unchanged.
 
 ### Added
 - `segment_non_regression` gate check: pass `segments` (sample_id to segment name) to

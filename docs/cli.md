@@ -105,6 +105,10 @@ as a `CalibrationPair` list for `celesta calibrate` or `celesta gate --calibrati
 pairs file, and shows whether the judge is trustworthy: kappa, ECE, false-pass and
 false-fail rates, a reliability diagram, an agreement table and per-slice numbers.
 
+**Memo** (`/memo`) runs the gate on uploaded baseline and candidate result files (same format
+as `celesta gate`, with an optional `celesta.yml`), can add the judge check from the current
+calibration set, and downloads the decision memo as Markdown or the full decision as JSON.
+
 Studio reads only the files you upload and keeps them in memory; stopping the process
 discards them. Without the extra installed, the command prints the install line and exits
 with code `2`.
