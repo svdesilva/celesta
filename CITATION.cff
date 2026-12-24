@@ -8,8 +8,8 @@ authors:
 repository-code: "https://github.com/svdesilva/celesta"
 url: "https://svdesilva.github.io/celesta/"
 license: MIT
-version: 0.2.0
-date-released: 2026-12-09
+version: 0.2.1
+date-released: 2026-12-12
 keywords:
   - ai-agents
   - evaluation
