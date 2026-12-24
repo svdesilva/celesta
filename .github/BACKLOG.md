@@ -38,7 +38,7 @@ Item numbers are stable IDs, not order: work follows the order of the list.
 
 ## v0.3.0: celesta Gate
 
-- [ ] 16 `feat/gate-cli-json`: `celesta gate` CLI that reads a config + two result files and emits memo Markdown and JSON
+- [x] 16 `feat/gate-cli-json`: `celesta gate` CLI that reads a config + two result files and emits memo Markdown and JSON
 - [ ] 17 `feat/gate-config-schema`: pydantic schema + docs for `celesta.yml` gate config
 - [ ] 18 `feat/github-action`: composite GitHub Action `action.yml` that runs `celesta gate` and writes the memo to the job summary
 - [ ] 19 `feat/action-pr-comment`: action option to post/update a single PR comment with the memo
@@ -67,5 +67,5 @@ On hold until the v0.3.0 GitHub Action has real users; decide go/no-go after v0.
 - [ ] 34 `refactor/public-api-freeze`: define and test the typed public API in `celesta.__all__`
 - [x] 35 `perf/trace-bench`: benchmark trace analysis on 10k-span traces; document numbers
 - [x] 36 `docs/launch-post`: write-up in `docs/blog/` on why ship gates need statistics
-- [ ] 37 `docs/retro-memo`: retro memo across all release decisions
+- [x] 37 `docs/retro-memo`: retro memo across all release decisions
 - [ ] 38 `release/v0.5.0`
