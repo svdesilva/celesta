@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=https://svdesilva.github.io/celesta/schemas/celesta-gate.schema.json
+# Gate config for celesta's own example agent (examples/end_to_end_ship_gate.py), run in CI
+# by .github/workflows/dogfood-gate.yml. Thresholds mirror the example's PromotionGate.
+release: ticket-summarizer-v2.1
+pass_threshold: 0.75  # rows carry `passed`; this sets the judge-calibration threshold
+seed: 42
+thresholds:
+  min_pass_rate: 0.85
+  max_veto_rate: 0.0
+  max_p95_latency_ms: 1200
+  max_mean_cost_usd: 0.015
