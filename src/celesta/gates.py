@@ -15,6 +15,23 @@ from celesta.calibration import CalibrationReport
 from celesta.policies import PolicyReport
 from celesta.rubrics import EvalResult
 
+__all__ = [
+    "BootstrapResult",
+    "GateCheck",
+    "GateConfig",
+    "GateDecision",
+    "GateThresholds",
+    "ModelCandidate",
+    "ParetoPoint",
+    "PromotionGate",
+    "SPRTResult",
+    "SPRTStatus",
+    "SPRTTest",
+    "Verdict",
+    "bootstrap_compare",
+    "pareto_frontier",
+]
+
 Verdict = Literal["SHIP", "HOLD", "ROLLBACK"]
 SPRTStatus = Literal["promote", "reject", "continue"]
 
@@ -244,6 +261,13 @@ class GateThresholds(BaseModel):
     max_policy_denies: int = Field(
         default=0, ge=0, description="Maximum traces denied by the policy audit."
     )
+    correct_pass_rate_for_judge: bool = Field(
+        default=False,
+        description=(
+            "If true and a calibration report is given, rubric_pass_rate uses the "
+            "judge-corrected pass rate instead of the observed one."
+        ),
+    )
 
 
 class GateConfig(BaseModel):
@@ -288,6 +312,7 @@ class GateDecision(BaseModel):
     bootstrap: BootstrapResult
     candidate_pass_rate: float
     candidate_veto_rate: float
+    judge_corrected_pass_rate: float | None = None
     rollback_triggers: list[str] = Field(default_factory=list)
 
     def to_markdown(self) -> str:
@@ -310,6 +335,10 @@ class GateDecision(BaseModel):
                 f"`[{self.bootstrap.ci_low:+.4f}, {self.bootstrap.ci_high:+.4f}]` |"
             ),
             f"| Candidate rubric pass rate | `{self.candidate_pass_rate:.1%}` |",
+        ]
+        if self.judge_corrected_pass_rate is not None:
+            lines.append(f"| Judge-corrected pass rate | `{self.judge_corrected_pass_rate:.1%}` |")
+        lines += [
             f"| Candidate hard-veto rate | `{self.candidate_veto_rate:.1%}` |",
             "",
             "## Gate Checks",
@@ -380,13 +409,32 @@ class PromotionGate:
             )
         )
 
-        # 2. Candidate pass rate
+        # 2. Candidate pass rate, optionally corrected for the judge's measured error rates
+        corrected = calibration.correct_pass_rate(pass_rate) if calibration is not None else None
+        if t.correct_pass_rate_for_judge and calibration is not None:
+            if corrected is None:
+                pass_ok = False
+                pass_detail = (
+                    f"Observed pass rate {pass_rate:.1%}, but the judge is no better than chance "
+                    f"(false_pass={calibration.false_pass_rate:.1%}, "
+                    f"false_fail={calibration.false_fail_rate:.1%}), so it cannot be corrected."
+                )
+            else:
+                pass_ok = corrected >= t.min_pass_rate
+                pass_detail = (
+                    f"Judge-corrected pass rate {corrected:.1%} (observed {pass_rate:.1%}; "
+                    f"false_pass={calibration.false_pass_rate:.1%}, "
+                    f"false_fail={calibration.false_fail_rate:.1%}) vs minimum {t.min_pass_rate:.1%}."
+                )
+        else:
+            pass_ok = pass_rate >= t.min_pass_rate
+            pass_detail = f"Pass rate {pass_rate:.1%} vs minimum {t.min_pass_rate:.1%}."
         checks.append(
             GateCheck(
                 name="rubric_pass_rate",
-                passed=(pass_rate >= t.min_pass_rate),
+                passed=pass_ok,
                 severity="blocker",
-                detail=f"Pass rate {pass_rate:.1%} vs minimum {t.min_pass_rate:.1%}.",
+                detail=pass_detail,
             )
         )
 
@@ -476,5 +524,6 @@ class PromotionGate:
             bootstrap=boot,
             candidate_pass_rate=round(pass_rate, 6),
             candidate_veto_rate=round(veto_rate, 6),
+            judge_corrected_pass_rate=corrected,
             rollback_triggers=rollback_triggers,
         )

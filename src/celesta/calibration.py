@@ -8,6 +8,14 @@ from collections.abc import Sequence
 import numpy as np
 from pydantic import BaseModel, Field
 
+__all__ = [
+    "CalibrationPair",
+    "CalibrationReport",
+    "JudgeCalibrator",
+    "ReliabilityBin",
+    "SliceCalibration",
+]
+
 
 class CalibrationPair(BaseModel):
     """A paired human ground-truth score and automated judge prediction."""
@@ -60,6 +68,27 @@ class CalibrationReport(BaseModel):
     warnings: list[str] = Field(default_factory=list)
     reliability_bins: list[ReliabilityBin] = Field(default_factory=list)
     slices: list[SliceCalibration] = Field(default_factory=list)
+
+    def correct_pass_rate(self, observed_pass_rate: float) -> float | None:
+        """Estimate the true pass rate from a judge-measured one (Rogan-Gladen).
+
+        With the judge's sensitivity ``1 - false_fail_rate`` and specificity
+        ``1 - false_pass_rate``, the expected observed rate is
+        ``true * sensitivity + (1 - true) * false_pass_rate``. Solving for ``true`` gives
+        ``(observed - false_pass_rate) / (sensitivity + specificity - 1)``, clipped to [0, 1].
+
+        Returns ``None`` when the judge is no better than chance
+        (``sensitivity + specificity <= 1``), because the observed rate then carries no
+        information about the true one. The error rates are treated as known; their own
+        sampling uncertainty from the calibration set is not propagated.
+        """
+        if not (0.0 <= observed_pass_rate <= 1.0):
+            raise ValueError("observed_pass_rate must be in [0, 1].")
+        youden = (1.0 - self.false_fail_rate) + (1.0 - self.false_pass_rate) - 1.0
+        if youden <= 1e-9:
+            return None
+        corrected = (observed_pass_rate - self.false_pass_rate) / youden
+        return round(float(min(1.0, max(0.0, corrected))), 6)
 
 
 def _rankdata(values: np.ndarray) -> np.ndarray:

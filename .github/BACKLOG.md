@@ -25,29 +25,30 @@ Item numbers are stable IDs, not order: work follows the order of the list.
 - [x] 07a `chore/neutral-example-names`: rename the end-to-end example's agent, spans and outputs to a neutral, generic domain (e.g. a support-ticket summarizer); update docs and tests that reference them
 - [x] 08 `release/v0.1.1`: shipped together with 09–11 as v0.2.0 (see `docs/releases/v0.2.0.md`)
 
-## v0.2.0: Real data (released; 12–14 roll into v0.2.1)
+## v0.2.0: Real data (released; 12–14 shipped in v0.2.1)
 
 - [x] 09 `feat/otel-genai-import`: load OpenTelemetry GenAI semantic-convention spans (JSON export) into `TraceGraph`
 - [x] 10 `feat/langfuse-import`: load a Langfuse trace export into `TraceGraph`
 - [x] 11 `bench/public-dataset`: small, licensed public benchmark set (synthetic but noisy) with human labels in `benchmarks/data/`, with a datasheet
 - [x] 12 `feat/calibration-real-demo`: calibration example on the noisy set; report kappa, ECE and the reliability diagram honestly
 - [x] 13 `ci/benchmarks-regenerate`: CI job that reruns `run_benchmarks.py` and fails if `results.json` drifts unexpectedly
-- [ ] 14 `docs/concepts-statistics`: concepts page explaining bootstrap, SPRT and ECE with formulas
-- [ ] 13 `ci/benchmarks-regenerate`: CI job that reruns `run_benchmarks.py` and fails if `results.json` drifts unexpectedly
 - [x] 14 `docs/concepts-statistics`: concepts page explaining bootstrap, SPRT and ECE with formulas
 - [x] 15 `release/v0.2.0`: shipped
-- [ ] 15a `release/v0.2.1`: bump version, CHANGELOG, release notes once 12–14 are merged
+- [x] 15a `release/v0.2.1`: bump version, CHANGELOG, release notes once 12–14 are merged
 
 ## v0.3.0: celesta Gate
 
 - [x] 16 `feat/gate-cli-json`: `celesta gate` CLI that reads a config + two result files and emits memo Markdown and JSON
 - [x] 17 `feat/gate-config-schema`: pydantic schema + docs for `celesta.yml` gate config
 - [x] 18 `feat/github-action`: composite GitHub Action `action.yml` that runs `celesta gate` and writes the memo to the job summary
-- [ ] 19 `feat/action-pr-comment`: action option to post/update a single PR comment with the memo
-- [ ] 20 `feat/pytest-plugin`: pytest plugin with `assert_ship(gate)` and a `--celesta-gate` flag
+- [x] 19 `feat/action-pr-comment`: action option to post/update a single PR comment with the memo
+- [x] 20 `feat/pytest-plugin`: pytest plugin with `assert_ship(gate)` and a `--celesta-gate` flag
 - [x] 21 `ci/dogfood-gate`: run celesta Gate on celesta's own example agent in CI
 - [ ] 22 `docs/decisions-archive`: write each release's memo into `docs/decisions/`
 - [ ] 23 `docs/gate-guide`: guide page for adopting the action in another repo
+- [x] 39 `feat/gate-judge-corrected-pass-rate`: correct the candidate pass rate for the judge's measured false-pass/false-fail rates (Rogan-Gladen); show it in the memo and optionally gate on it
+- [ ] 40 `feat/gate-sample-size`: flag eval sets too small to detect a `max_regression`-sized drop, and report the sample size needed
+- [ ] 41 `feat/gate-segment-checks`: per-segment non-regression with a multiple-comparison correction, so one regressed segment holds the release
 - [ ] 24 `release/v0.3.0`
 
 ## v0.4.0: celesta Studio (deferred)
@@ -66,8 +67,8 @@ On hold until the v0.3.0 GitHub Action has real users; decide go/no-go after v0.
 
 ## v0.5.0: Launch
 
-- [ ] 34 `refactor/public-api-freeze`: define and test the typed public API in `celesta.__all__`
-- [ ] 35 `perf/trace-bench`: benchmark trace analysis on 10k-span traces; document numbers
-- [ ] 36 `docs/launch-post`: write-up in `docs/blog/` on why ship gates need statistics
-- [ ] 37 `docs/retro-memo`: retro memo across all release decisions
+- [x] 34 `refactor/public-api-freeze`: define and test the typed public API in `celesta.__all__`
+- [x] 35 `perf/trace-bench`: benchmark trace analysis on 10k-span traces; document numbers
+- [x] 36 `docs/launch-post`: write-up in `docs/blog/` on why ship gates need statistics
+- [x] 37 `docs/retro-memo`: retro memo across all release decisions
 - [ ] 38 `release/v0.5.0`
