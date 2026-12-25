@@ -19,10 +19,12 @@ from celesta.calibration import CalibrationPair, CalibrationReport, JudgeCalibra
 from celesta.gates import GateConfig, GateDecision, PromotionGate
 from celesta.policies import PolicyEngine, PolicySet
 from celesta.rubrics import EvalResult
-from celesta.traces import TraceGraph
+from celesta.traces import TraceDiff, TraceGraph, diff_traces
 
 
 def _cmd_trace(args: argparse.Namespace, console: Console) -> int:
+    if args.diff is not None:
+        return _cmd_trace_diff(args, console)
     graphs = TraceGraph.from_jsonl(args.jsonl_path)
     table = Table(title=f"celesta trace diagnostics ({len(graphs)} trace(s))")
     table.add_column("Trace ID", style="cyan")
@@ -46,6 +48,62 @@ def _cmd_trace(args: argparse.Namespace, console: Console) -> int:
             str(len(diag.loops)),
         )
     console.print(table)
+    return 0
+
+
+def _print_trace_diff(diff: TraceDiff, console: Console) -> None:
+    table = Table(title=f"celesta trace diff ({diff.baseline.name} -> {diff.candidate.name})")
+    table.add_column("Metric", style="cyan")
+    table.add_column(f"{diff.baseline.name} ({diff.baseline.trace_count})", justify="right")
+    table.add_column(f"{diff.candidate.name} ({diff.candidate.trace_count})", justify="right")
+    table.add_column("Delta", justify="right")
+    table.add_column("Change", justify="right")
+    for m in diff.metrics:
+        table.add_row(
+            m.name,
+            m.format(m.baseline),
+            m.format(m.candidate),
+            m.format(m.delta, signed=True),
+            "n/a" if m.relative is None else f"{m.relative:+.1%}",
+        )
+    console.print(table)
+    if diff.tool_calls:
+        tools = Table(title="Tool calls per trace")
+        tools.add_column("Tool", style="cyan")
+        tools.add_column(diff.baseline.name, justify="right")
+        tools.add_column(diff.candidate.name, justify="right")
+        tools.add_column("Delta", justify="right")
+        for t in diff.tool_calls:
+            tools.add_row(
+                t.tool,
+                f"{t.baseline_per_trace:.2f}",
+                f"{t.candidate_per_trace:.2f}",
+                f"{t.delta_per_trace:+.2f}",
+            )
+        console.print(tools)
+
+
+def _cmd_trace_diff(args: argparse.Namespace, console: Console) -> int:
+    err = Console(stderr=True)
+    if args.markdown == "-" and args.json == "-":
+        err.print("celesta trace: --markdown and --json cannot both write to stdout.", markup=False)
+        return 2
+    try:
+        diff = diff_traces(
+            TraceGraph.from_jsonl(args.jsonl_path),
+            TraceGraph.from_jsonl(args.diff),
+            baseline_name=args.jsonl_path.stem,
+            candidate_name=args.diff.stem,
+        )
+    except (OSError, ValueError, ValidationError) as exc:
+        err.print(f"[red]celesta trace: {exc}[/red]", markup=True, highlight=False)
+        return 2
+    if args.markdown is not None:
+        _write(args.markdown, diff.to_markdown())
+    if args.json is not None:
+        _write(args.json, json.dumps(diff.model_dump(mode="json"), indent=2) + "\n")
+    if args.markdown is None and args.json is None:
+        _print_trace_diff(diff, console)
     return 0
 
 
@@ -284,8 +342,35 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"celesta {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    trace_p = sub.add_parser("trace", help="Diagnose JSONL execution traces.")
+    trace_p = sub.add_parser(
+        "trace",
+        help="Diagnose JSONL execution traces, or diff two trace files.",
+        description=(
+            "Print diagnostics for every trace in a JSONL span file. With --diff, compare the "
+            "file against a second one (critical-path latency, cost, tokens, loops, errors and "
+            "tool calls per trace) and print the diff, or write it with --markdown / --json."
+        ),
+    )
     trace_p.add_argument("jsonl_path", type=Path, help="Path to JSONL trace spans.")
+    trace_p.add_argument(
+        "--diff",
+        metavar="CANDIDATE",
+        type=Path,
+        default=None,
+        help="Second JSONL span file; compare it against JSONL_PATH (the baseline).",
+    )
+    trace_p.add_argument(
+        "--markdown",
+        metavar="PATH",
+        default=None,
+        help="With --diff: write the diff as Markdown here ('-' for stdout).",
+    )
+    trace_p.add_argument(
+        "--json",
+        metavar="PATH",
+        default=None,
+        help="With --diff: write the diff as JSON here ('-' for stdout).",
+    )
 
     policy_p = sub.add_parser("policy", help="Audit traces against a YAML PolicySet.")
     policy_p.add_argument("policy_yaml", type=Path, help="Path to YAML policy file.")

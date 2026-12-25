@@ -75,12 +75,17 @@ FROZEN_API: dict[str, tuple[str, ...]] = {
     ),
     "traces": (
         "LoopFinding",
+        "MetricDelta",
         "Span",
         "SpanKind",
         "SpanStatus",
+        "ToolCallDelta",
         "TraceDiagnostics",
+        "TraceDiff",
         "TraceGraph",
+        "TraceSetSummary",
         "cluster_traces",
+        "diff_traces",
     ),
 }
 

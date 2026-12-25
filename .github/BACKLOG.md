@@ -72,3 +72,7 @@ Taken off hold after v0.3.0 (2026-12-24).
 - [x] 36 `docs/launch-post`: write-up in `docs/blog/` on why ship gates need statistics
 - [x] 37 `docs/retro-memo`: retro memo across all release decisions
 - [ ] 38 `release/v0.5.0`
+
+## v0.6.0: Post-launch
+
+- [x] 46 `feat/trace-diff`: `diff_traces` and `celesta trace --diff` compare two trace sets on critical-path latency, cost, loops and tool-call distribution, as Markdown or JSON

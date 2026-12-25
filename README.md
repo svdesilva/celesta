@@ -139,7 +139,7 @@ print(decision.to_markdown())
 
 | Module | Responsibility | Key Capabilities |
 |---|---|---|
-| [`celesta.traces`](src/celesta/traces.py) | Execution DAG telemetry | Critical-path latency across parallel branches, n-gram retry/ping-pong loop detection, cost attribution, structural clustering |
+| [`celesta.traces`](src/celesta/traces.py) | Execution DAG telemetry | Critical-path latency across parallel branches, n-gram retry/ping-pong loop detection, cost attribution, structural clustering, trace-set diffs |
 | [`celesta.rubrics`](src/celesta/rubrics.py) | Composable evaluations | Versioned YAML rubrics ($\sum w_i = 1$), deterministic & trace-aware checks, hard-veto criteria, async batch execution |
 | [`celesta.policies`](src/celesta/policies.py) | Tool & budget governance | Allow/deny/approval rules, regex parameter constraints, credential leak scanning, per-trace cost/token/call caps |
 | [`celesta.calibration`](src/celesta/calibration.py) | Judge trustworthiness | Cohen's $\kappa$, tie-aware Spearman $\rho$, Expected Calibration Error (ECE), slice-level blind-spot warnings |
@@ -162,6 +162,7 @@ Reproducible via [`benchmarks/run_benchmarks.py`](benchmarks/run_benchmarks.py):
 
 ```bash
 celesta trace path/to/traces.jsonl
+celesta trace v1.jsonl --diff v2.jsonl --markdown diff.md
 celesta policy policy.yaml path/to/traces.jsonl
 celesta calibrate pairs.json --threshold 0.75
 celesta gate celesta.yml baseline.jsonl candidate.jsonl --markdown memo.md --json decision.json
