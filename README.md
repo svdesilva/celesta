@@ -38,7 +38,7 @@ flowchart LR
 ## Quickstart
 
 ```bash
-pip install "celesta @ git+https://github.com/svdesilva/celesta@v0.4.0"
+pip install "celesta @ git+https://github.com/svdesilva/celesta@v0.5.0"
 ```
 
 Already have agent traces? Load an OpenTelemetry GenAI or Langfuse export with

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
 ### Fixed
 - CHANGELOG: the 0.4.0 (celesta Studio) entries had been filed under 0.3.0, leaving the 0.4.0
   section empty. They now sit under 0.4.0, and 0.3.0 lists only what shipped in 0.3.0.
