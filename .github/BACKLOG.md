@@ -65,10 +65,10 @@ Taken off hold after v0.3.0 (2026-12-24).
 - [x] 32 `docs/studio-guide`
 - [x] 33 `release/v0.4.0`
 
-## v0.5.0: Launch
+## v0.5.0: Launch (released)
 
 - [x] 34 `refactor/public-api-freeze`: define and test the typed public API in `celesta.__all__`
 - [x] 35 `perf/trace-bench`: benchmark trace analysis on 10k-span traces; document numbers
 - [x] 36 `docs/launch-post`: write-up in `docs/blog/` on why ship gates need statistics
 - [x] 37 `docs/retro-memo`: retro memo across all release decisions
-- [ ] 38 `release/v0.5.0`
+- [x] 38 `release/v0.5.0`
