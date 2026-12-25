@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `PromotionGate.power_curve(delta_std, margin, ...)`: for a ladder of eval-set sizes (25
+  to 3200, plus the required and current sizes), the smallest regression the
+  non-regression check detects at the target power and the probability that an equally
+  good candidate passes the check against `max_regression`, as a `PowerCurve` of
+  `PowerPoint`s (both exported from `celesta`) with a Markdown table. Every decision that
+  runs the `sample_size` check carries its curve in `GateDecision.power_curve`, the memo
+  prints it as a Power Curve section, and the check's detail now states the power at the
+  current size.
+
 ## [0.4.0] - 2026-12-24
 
 ## [0.3.0] - 2026-12-24

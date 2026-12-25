@@ -31,6 +31,11 @@ celesta gate examples/gate/celesta.yml \
 With neither `--markdown` nor `--json`, the memo goes to stdout. A one-line verdict summary
 always goes to stderr, so `--json -` gives clean JSON to pipe into other tools.
 
+When the `sample_size` check runs (the default), the memo ends with a Power Curve table:
+for a ladder of eval-set sizes, the smallest regression the gate would detect and the
+probability that an equally good candidate passes the non-regression check, with the
+current and required sizes marked. It is also in the JSON as `power_curve`.
+
 **Exit codes:** `0` for `SHIP`, `1` for `HOLD` or `ROLLBACK`, `2` for invalid input (a
 missing file, an unknown config key, a malformed record). A CI step can fail on anything
 but `SHIP` without parsing the output.
