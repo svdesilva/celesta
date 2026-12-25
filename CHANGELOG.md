@@ -7,9 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.4.0] - 2026-12-24
+### Fixed
+- CHANGELOG: the 0.4.0 (celesta Studio) entries had been filed under 0.3.0, leaving the 0.4.0
+  section empty. They now sit under 0.4.0, and 0.3.0 lists only what shipped in 0.3.0.
 
-## [0.3.0] - 2026-12-24
+## [0.4.0] - 2026-12-24
 
 ### Added
 - celesta Studio skeleton: `celesta studio [--host] [--port] [--no-browser]` starts a local
@@ -64,6 +66,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   calibration verdict, the gate shipping without the judge check and holding with it, memo
   downloads, reset), crawls every internal link, checks page structure, and, where Playwright
   and Chromium are installed, labels with the `P`/`F` shortcuts in a real browser.
+
+## [0.3.0] - 2026-12-24
 
 ### Added
 - `segment_non_regression` gate check: pass `segments` (sample_id to segment name) to
