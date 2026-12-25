@@ -345,7 +345,17 @@ class SegmentResult(BaseModel):
 
 
 class GateDecision(BaseModel):
-    """Complete release recommendation and evidence packet."""
+    """Complete release recommendation and evidence packet.
+
+    This is what ``celesta gate --json`` and the GitHub Action's ``json-path`` output write.
+    Its JSON Schema is published at ``docs/schemas/celesta-gate-decision.schema.json`` for
+    downstream tooling; a test keeps the file in sync with the model.
+    """
+
+    model_config = ConfigDict(
+        title="celesta gate decision",
+        json_schema_extra={"$schema": "https://json-schema.org/draft/2020-12/schema"},
+    )
 
     release_name: str
     verdict: Verdict
