@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from celesta.langfuse import langfuse_observation_to_span, load_langfuse
+from celesta.langfuse import langfuse_observation_to_span, load_langfuse, load_langfuse_scores
 
 T0 = "2026-11-20T10:00:00.000Z"
 
@@ -220,3 +220,125 @@ def test_unknown_shape_and_missing_ids_raise() -> None:
 def test_empty_trace_yields_empty_graph() -> None:
     (graph,) = load_langfuse({"id": "empty", "observations": []})
     assert graph.diagnose().span_count == 0
+
+
+# --- scores -> calibration pairs -------------------------------------------------------
+
+
+def _score(
+    trace_id: str,
+    name: str,
+    value: float | None,
+    *,
+    source: str = "EVAL",
+    data_type: str = "NUMERIC",
+    string_value: str | None = None,
+    timestamp: str = T0,
+    observation_id: str | None = None,
+) -> dict[str, Any]:
+    return {
+        "id": f"{trace_id}:{name}:{timestamp}",
+        "traceId": trace_id,
+        "observationId": observation_id,
+        "name": name,
+        "value": value,
+        "stringValue": string_value,
+        "source": source,
+        "dataType": data_type,
+        "timestamp": timestamp,
+        "comment": None,
+    }
+
+
+def _scores() -> list[dict[str, Any]]:
+    """Synthetic scores: a reviewer label, an LLM judge and a language tag per trace."""
+    out: list[dict[str, Any]] = []
+    for i, (human, judge, lang) in enumerate(
+        [(1, 0.9, "en"), (0, 0.2, "en"), (1, 0.4, "es"), (0, 0.85, "es"), (1, 0.95, None)]
+    ):
+        tid = f"trace-{i}"
+        out.append(
+            _score(
+                tid,
+                "reviewer-pass",
+                human,
+                source="ANNOTATION",
+                data_type="BOOLEAN",
+                string_value="True" if human else "False",
+            )
+        )
+        out.append(_score(tid, "llm-judge", judge))
+        out.append(_score(tid, "judge-confidence", 0.6 + 0.05 * i))
+        if lang is not None:
+            out.append(_score(tid, "language", None, data_type="CATEGORICAL", string_value=lang))
+    return out
+
+
+def test_scores_become_calibration_pairs_with_confidence_and_slices() -> None:
+    pairs = load_langfuse_scores(
+        _scores(),
+        human="reviewer-pass",
+        judge="llm-judge",
+        confidence="judge-confidence",
+        slice_by="language",
+    )
+    assert [p.sample_id for p in pairs] == [f"trace-{i}" for i in range(5)]
+    assert [p.human_score for p in pairs] == [1.0, 0.0, 1.0, 0.0, 1.0]
+    assert [p.judge_score for p in pairs] == [0.9, 0.2, 0.4, 0.85, 0.95]
+    assert [p.slice_name for p in pairs] == ["en", "en", "es", "es", "all"]
+    assert pairs[0].judge_confidence == pytest.approx(0.6)
+
+
+def test_boolean_scores_fall_back_to_string_value() -> None:
+    scores = [
+        _score("t", "human", None, data_type="BOOLEAN", string_value="True"),
+        _score("t", "judge", 0.7),
+    ]
+    (pair,) = load_langfuse_scores(scores, human="human", judge="judge")
+    assert pair.human_score == 1.0 and pair.judge_confidence is None
+
+
+def test_traces_missing_either_score_are_skipped_and_latest_wins() -> None:
+    scores = [
+        _score("t1", "human", 0.0, timestamp="2026-11-20T10:00:00.000Z"),
+        _score("t1", "human", 1.0, timestamp="2026-11-21T10:00:00.000Z"),  # re-labeled
+        _score("t1", "judge", 0.8),
+        _score("t2", "judge", 0.3),  # never reviewed
+    ]
+    pairs = load_langfuse_scores(scores, human="human", judge="judge")
+    assert [(p.sample_id, p.human_score) for p in pairs] == [("t1", 1.0)]
+
+
+def test_value_ranges_rescale_ratings() -> None:
+    scores = [_score("t", "rating", 4.0, source="ANNOTATION"), _score("t", "judge", 0.7)]
+    (pair,) = load_langfuse_scores(
+        scores, human="rating", judge="judge", value_ranges={"rating": (1, 5)}
+    )
+    assert pair.human_score == pytest.approx(0.75)
+    with pytest.raises(ValueError, match="outside \\[0, 1\\]"):
+        load_langfuse_scores(scores, human="rating", judge="judge")
+    with pytest.raises(ValueError, match="max > min"):
+        load_langfuse_scores(scores, human="rating", judge="judge", value_ranges={"rating": (5, 1)})
+
+
+def test_scores_load_from_trace_objects_pages_and_files(tmp_path: Path) -> None:
+    flat = _scores()
+    trace = {**_trace_a(), "id": "trace-0", "scores": [dict(s, traceId=None) for s in flat[:3]]}
+    page = {"data": flat[3:], "meta": {"page": 1, "limit": 50, "totalItems": len(flat) - 3}}
+    path = tmp_path / "scores.jsonl"
+    path.write_text(json.dumps(trace) + "\n" + json.dumps(page) + "\n", encoding="utf-8")
+    pairs = load_langfuse_scores(path, human="reviewer-pass", judge="llm-judge")
+    assert [p.sample_id for p in pairs] == [f"trace-{i}" for i in range(5)]
+
+
+def test_score_errors_are_helpful() -> None:
+    with pytest.raises(ValueError, match="No Langfuse trace carries both"):
+        load_langfuse_scores(_scores(), human="reviewer-pass", judge="typo")
+    with pytest.raises(ValueError, match="no numeric value"):
+        load_langfuse_scores(_scores(), human="reviewer-pass", judge="language")
+    with pytest.raises(ValueError, match="score ids, not objects"):
+        load_langfuse_scores({"id": "t", "scores": ["abc"]}, human="h", judge="j")
+    with pytest.raises(ValueError, match="Unrecognised Langfuse JSON"):
+        load_langfuse_scores({"foo": "bar"}, human="h", judge="j")
+    with pytest.raises(ValueError, match="no 'traceId'"):
+        load_langfuse_scores([{"name": "h", "value": 1}], human="h", judge="j")

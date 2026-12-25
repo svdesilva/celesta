@@ -16,7 +16,7 @@ docstring and fully annotated signatures, and the package ships a `py.typed` mar
 | --- | --- |
 | `celesta.traces` | `Span`, `TraceGraph`, `TraceDiagnostics`, `LoopFinding`, `cluster_traces`, `SpanKind`, `SpanStatus` |
 | `celesta.otel` | `load_otel_genai` |
-| `celesta.langfuse` | `load_langfuse` |
+| `celesta.langfuse` | `load_langfuse`, `load_langfuse_scores` |
 | `celesta.rubrics` | `Rubric`, `Criterion`, `CriterionScorer`, `CriterionResult`, `EvalSample`, `EvalResult`, `JudgeVerdict` |
 | `celesta.policies` | `PolicySet`, `PolicyEngine`, `PolicyReport`, `PolicyViolation`, `ToolRule`, `BudgetPolicy`, `DecisionAction` |
 | `celesta.calibration` | `JudgeCalibrator`, `CalibrationPair`, `CalibrationReport`, `ReliabilityBin`, `SliceCalibration` |

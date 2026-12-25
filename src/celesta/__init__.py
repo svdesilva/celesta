@@ -40,7 +40,7 @@ from celesta.gates import (
     bootstrap_compare,
     pareto_frontier,
 )
-from celesta.langfuse import load_langfuse
+from celesta.langfuse import load_langfuse, load_langfuse_scores
 from celesta.otel import load_otel_genai
 from celesta.policies import (
     BudgetPolicy,
@@ -121,6 +121,7 @@ __all__ = [
     "bootstrap_compare",
     "cluster_traces",
     "load_langfuse",
+    "load_langfuse_scores",
     "load_otel_genai",
     "pareto_frontier",
     "parse_judge_json",
