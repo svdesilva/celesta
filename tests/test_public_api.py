@@ -86,6 +86,7 @@ FROZEN_API: dict[str, tuple[str, ...]] = {
 
 # Submodule-level helpers that are public in their module but provisional: not re-exported.
 PROVISIONAL: dict[str, tuple[str, ...]] = {
+    "gates": ("format_config_errors",),
     "langfuse": ("langfuse_observation_to_span",),
     "otel": ("otel_span_to_span",),
 }

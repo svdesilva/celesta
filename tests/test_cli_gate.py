@@ -216,3 +216,66 @@ def test_both_outputs_on_stdout_is_rejected(tmp_path: Path, config: Path) -> Non
 def test_missing_file_exit_2(tmp_path: Path, config: Path) -> None:
     b, _ = _pair(tmp_path, 0.0)
     assert main(["gate", str(config), str(b), str(tmp_path / "nope.jsonl")]) == 2
+
+
+def test_explain_prints_effective_config_and_checks(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["gate", str(EXAMPLE / "celesta.yml"), "--explain"]) == 0
+    out = capsys.readouterr().out
+    assert "celesta.yml: valid gate config" in out
+    assert "Config" in out and "thresholds" in out and "Gate checks" in out
+    # Keys from the file are marked as such; untouched ones show their default.
+    assert "summarizer-v2" in out and "file" in out and "default" in out
+    assert "min_pass_rate" in out and "0.85" in out
+    assert "max_veto_rate" in out and "correct_pass_rate_for_judge" in out
+    assert "p95_latency_budget" in out and "`latency_ms`" in out
+
+
+def test_explain_shows_which_checks_are_off(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = tmp_path / "celesta.yml"
+    config.write_text(
+        "thresholds:\n  min_power: null\n  require_calibrated_judge: false\n"
+        "  require_adequate_sample: true\n",
+        encoding="utf-8",
+    )
+    assert main(["gate", str(config), "--explain"]) == 0
+    out = capsys.readouterr().out
+    assert "off (min_power is null)" in out
+    assert "off (max_p95_latency_ms is null)" in out
+    assert "off (max_mean_cost_usd is null)" in out
+    assert "judge_calibration" in out and "warning" in out
+
+
+def test_explain_rejects_an_invalid_config_with_precise_messages(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bad = tmp_path / "bad.yml"
+    bad.write_text(
+        "releese: typo\nthresholds:\n  min_pass_rat: 0.8\n  max_regression: -0.02\n",
+        encoding="utf-8",
+    )
+    assert main(["gate", str(bad), "--explain"]) == 2
+    out, err = capsys.readouterr()
+    assert out == ""
+    assert "is not a valid gate config:" in err
+    assert "releese: unknown key (did you mean 'release'?)" in err
+    assert "thresholds.min_pass_rat: unknown key (did you mean 'min_pass_rate'?)" in err
+    assert "thresholds.max_regression: must be >= 0 (got -0.02)" in err
+
+
+def test_gate_run_uses_the_same_config_messages(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    b, c = _pair(tmp_path, 0.0)
+    bad = tmp_path / "bad.yml"
+    bad.write_text("thresholds:\n  min_pass_rate: 1.2\n", encoding="utf-8")
+    assert main(["gate", str(bad), str(b), str(c)]) == 2
+    assert "thresholds.min_pass_rate: must be <= 1 (got 1.2)" in capsys.readouterr().err
+
+
+def test_gate_without_result_files_and_without_explain_exits_2(
+    config: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["gate", str(config)]) == 2
+    assert "BASELINE and CANDIDATE are required" in capsys.readouterr().err
