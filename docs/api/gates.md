@@ -184,6 +184,38 @@ assert PromotionGate.required_sample_size(0.1, 0.02) == 197
 By default a failing `sample_size` check is a warning, so the verdict doesn't change. Set
 `require_adequate_sample=True` to HOLD underpowered decisions.
 
+### How sensitivity scales with the eval set
+
+The same approximation gives the whole curve. At $n$ samples the smallest regression the
+check detects with the target power is $(z_{1-\alpha/2} + z_{\text{power}})\,\sigma_\Delta / \sqrt{n}$,
+and an equally good candidate passes the check against `max_regression` with probability
+
+$$
+\Phi\!\left(\frac{\text{max\_regression}\,\sqrt{n}}{\sigma_\Delta} - z_{1-\alpha/2}\right).
+$$
+
+`PromotionGate.power_curve` tabulates both over a ladder of sample sizes, always including
+the required size and, when given, the current one:
+
+```python
+from celesta import PromotionGate
+
+curve = PromotionGate.power_curve(0.1, 0.02, current_sample_size=60)
+here = next(p for p in curve.points if p.current)
+assert 0.3 < here.power < 0.4  # 60 samples pass an equally good candidate only ~1/3 of the time
+assert curve.required_sample_size == 197
+assert abs(next(p for p in curve.points if p.required).power - 0.8) < 0.01  # 197 is rounded up
+assert next(p for p in curve.points if p.sample_size == 400).detectable_margin < 0.015
+print(curve.to_markdown())
+```
+
+Every decision that runs the `sample_size` check carries the curve for its own
+`delta_std`, margin and power in `GateDecision.power_curve`, and the memo prints it as a
+Power Curve table with the current and required rows marked. Read it as: "to detect a
+1-point drop instead of a 2-point one, we need the 800-sample row." The curve is as
+approximate as the sample-size formula: a normal approximation with the observed
+$\sigma_\Delta$ treated as known, so treat it as a planning aid, not a guarantee.
+
 ## Judge-corrected pass rate
 
 An LLM judge that wrongly passes 20% of bad outputs inflates the pass rate it reports. When
