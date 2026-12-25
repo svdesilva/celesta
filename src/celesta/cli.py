@@ -15,7 +15,12 @@ from rich.console import Console
 from rich.table import Table
 
 from celesta import __version__
-from celesta.calibration import CalibrationPair, CalibrationReport, JudgeCalibrator
+from celesta.calibration import (
+    CalibrationPair,
+    CalibrationReport,
+    JudgeCalibrator,
+    RaterAgreement,
+)
 from celesta.gates import GateConfig, GateDecision, PromotionGate
 from celesta.policies import PolicyEngine, PolicySet
 from celesta.rubrics import EvalResult
@@ -70,11 +75,59 @@ def _cmd_policy(args: argparse.Namespace, console: Console) -> int:
     return 1 if denies > 0 else 0
 
 
+class RaterScoreRecord(BaseModel):
+    """One human rating in a `celesta calibrate --raters` file: who scored which sample."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    sample_id: str
+    rater: str = Field(validation_alias=AliasChoices("rater", "rater_id"))
+    score: float = Field(ge=0.0, le=1.0, validation_alias=AliasChoices("score", "human_score"))
+
+
+def load_rater_scores(path: Path) -> dict[str, dict[str, float]]:
+    """Read ``{sample_id: {rater: score}}`` from a JSON array or JSONL of rating records."""
+    text = path.read_text(encoding="utf-8").strip()
+    if not text:
+        raise ValueError(f"{path}: ratings file is empty.")
+    items: list[Any] = (
+        json.loads(text)
+        if text.startswith("[")
+        else [json.loads(line) for line in text.splitlines() if line.strip()]
+    )
+    scores: dict[str, dict[str, float]] = {}
+    for index, item in enumerate(items, start=1):
+        try:
+            record = RaterScoreRecord.model_validate(item)
+        except ValidationError as exc:
+            raise ValueError(f"{path}: record {index} is invalid: {exc}") from exc
+        if record.rater in scores.get(record.sample_id, {}):
+            raise ValueError(f"{path}: {record.rater!r} rated {record.sample_id!r} more than once.")
+        scores.setdefault(record.sample_id, {})[record.rater] = record.score
+    return scores
+
+
+def _format_rater_agreement(agreement: RaterAgreement) -> str:
+    fleiss = "n/a" if agreement.fleiss_kappa is None else f"{agreement.fleiss_kappa:.3f}"
+    verdict = "reliable" if agreement.reliable else "unreliable"
+    return (
+        f"Human raters ({agreement.rater_count} raters, {agreement.sample_count} samples with "
+        f">= 2 ratings): {verdict} | alpha_nominal={agreement.alpha_nominal:.3f} | "
+        f"alpha_interval={agreement.alpha_interval:.3f} | fleiss_kappa={fleiss} | "
+        f"raw_agreement={agreement.raw_agreement:.1%}"
+    )
+
+
 def _cmd_calibrate(args: argparse.Namespace, console: Console) -> int:
     raw = json.loads(Path(args.pairs_json).read_text(encoding="utf-8"))
     pairs = [CalibrationPair.model_validate(item) for item in raw]
     calibrator = JudgeCalibrator(pass_threshold=args.threshold)
-    report = calibrator.evaluate(pairs)
+    try:
+        rater_scores = load_rater_scores(args.raters) if args.raters is not None else None
+        report = calibrator.evaluate(pairs, rater_scores=rater_scores)
+    except (OSError, ValueError) as exc:
+        Console(stderr=True).print(f"celesta calibrate: {exc}", markup=False, highlight=False)
+        return 2
 
     status = "[green]TRUSTWORTHY[/green]" if report.is_trustworthy else "[red]UNTRUSTWORTHY[/red]"
     console.print(
@@ -82,6 +135,10 @@ def _cmd_calibrate(args: argparse.Namespace, console: Console) -> int:
         f"kappa={report.cohens_kappa:.3f} | rho={report.spearman_rho:.3f} | "
         f"ECE={report.ece:.3f} | false_pass={report.false_pass_rate:.1%}"
     )
+    if report.rater_agreement is not None:
+        console.print(
+            _format_rater_agreement(report.rater_agreement), markup=False, highlight=False
+        )
     for warning in report.warnings:
         console.print(f"  [yellow]warning:[/yellow] {warning}")
     return 0 if report.is_trustworthy else 1
@@ -296,6 +353,16 @@ def build_parser() -> argparse.ArgumentParser:
         "pairs_json", type=Path, help="Path to JSON list of CalibrationPair objects."
     )
     cal_p.add_argument("--threshold", type=float, default=0.75, help="Binary pass threshold.")
+    cal_p.add_argument(
+        "--raters",
+        type=Path,
+        default=None,
+        metavar="RATINGS",
+        help=(
+            "JSON array or JSONL of {sample_id, rater, score} records from several human "
+            "raters; reports their agreement (Krippendorff's alpha, Fleiss' kappa)."
+        ),
+    )
 
     gate_p = sub.add_parser(
         "gate",

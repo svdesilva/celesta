@@ -10,6 +10,23 @@ celesta gate celesta.yml baseline.jsonl candidate.jsonl  # SHIP / HOLD / ROLLBAC
 celesta studio                                   # local web app (studio extra)
 ```
 
+## `celesta calibrate`
+
+Runs [`JudgeCalibrator`](api/calibration.md) on a JSON list of `CalibrationPair` objects
+and prints the trustworthy/untrustworthy verdict with kappa, Spearman rho, ECE and the
+false-pass rate. Exit code `0` when the judge is trustworthy, `1` when not, `2` for an
+unreadable input file.
+
+```bash
+celesta calibrate pairs.json --threshold 0.75
+celesta calibrate pairs.json --raters ratings.jsonl   # plus the human raters' agreement
+```
+
+| Option | Effect |
+|---|---|
+| `--threshold T` | Pass threshold used to binarise both scores (default `0.75`). |
+| `--raters RATINGS` | JSON array or JSONL of `{"sample_id", "rater", "score"}` records (also read as `rater_id` / `human_score`) from several human raters. Prints their agreement (Krippendorff's alpha on pass/fail and on the scores, Fleiss' kappa when every sample has the same number of ratings, raw agreement) and warns when it is too weak for the labels to serve as a standard. |
+
 ## `celesta gate`
 
 Runs [`PromotionGate`](api/gates.md) on per-sample results for what is live (the baseline)

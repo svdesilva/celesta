@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from typing import Literal
 
 import numpy as np
 from pydantic import BaseModel, Field
@@ -12,8 +13,10 @@ __all__ = [
     "CalibrationPair",
     "CalibrationReport",
     "JudgeCalibrator",
+    "RaterAgreement",
     "ReliabilityBin",
     "SliceCalibration",
+    "rater_agreement",
 ]
 
 
@@ -50,6 +53,27 @@ class SliceCalibration(BaseModel):
     false_fail_rate: float
 
 
+class RaterAgreement(BaseModel):
+    """Agreement among several human raters who scored the same samples.
+
+    Only samples with at least two ratings carry information about agreement, so the
+    counts below cover those. ``alpha_nominal`` and ``alpha_interval`` are Krippendorff's
+    alpha on the pass/fail labels and on the raw scores; ``fleiss_kappa`` is Fleiss' kappa
+    on pass/fail, defined only when every sample has the same number of ratings.
+    """
+
+    sample_count: int
+    rater_count: int
+    rating_count: int
+    pass_threshold: float
+    raw_agreement: float
+    alpha_nominal: float
+    alpha_interval: float
+    fleiss_kappa: float | None = None
+    min_alpha: float
+    reliable: bool
+
+
 class CalibrationReport(BaseModel):
     """Full judge-vs-human alignment and calibration diagnostic report."""
 
@@ -68,6 +92,7 @@ class CalibrationReport(BaseModel):
     warnings: list[str] = Field(default_factory=list)
     reliability_bins: list[ReliabilityBin] = Field(default_factory=list)
     slices: list[SliceCalibration] = Field(default_factory=list)
+    rater_agreement: RaterAgreement | None = None
 
     def correct_pass_rate(self, observed_pass_rate: float) -> float | None:
         """Estimate the true pass rate from a judge-measured one (Rogan-Gladen).
@@ -184,6 +209,113 @@ def _compute_ece(
     return float(ece), bins
 
 
+def _krippendorff_alpha(
+    units: Sequence[Sequence[float]], metric: Literal["nominal", "interval"]
+) -> float:
+    """Krippendorff's alpha from the coincidence matrix of the values in each unit.
+
+    Units with fewer than two values are skipped. With ``n_c`` the number of times value
+    ``c`` is paired within a unit and ``n`` their total,
+    ``alpha = 1 - D_o / D_e`` where ``D_o = sum(o_ck * delta_ck) / n`` and
+    ``D_e = sum(n_c * n_k * delta_ck) / (n * (n - 1))``; ``delta`` is 0/1 for nominal data
+    and the squared difference for interval data.
+    """
+    pairable = [list(u) for u in units if len(u) >= 2]
+    values = sorted({v for u in pairable for v in u})
+    if len(pairable) == 0 or len(values) == 0:
+        return 0.0
+    index = {v: i for i, v in enumerate(values)}
+    coincidence = np.zeros((len(values), len(values)))
+    for unit in pairable:
+        counts = np.zeros(len(values))
+        for v in unit:
+            counts[index[v]] += 1
+        # c-k pairs in the unit: n_c * n_k off the diagonal, n_c * (n_c - 1) on it.
+        coincidence += (np.outer(counts, counts) - np.diag(counts)) / (len(unit) - 1)
+    n_c = coincidence.sum(axis=1)
+    n = float(n_c.sum())
+    vals = np.asarray(values, dtype=float)
+    if metric == "nominal":
+        delta = (vals[:, None] != vals[None, :]).astype(float)
+    else:
+        delta = (vals[:, None] - vals[None, :]) ** 2
+    d_o = float((coincidence * delta).sum()) / n
+    d_e = float((np.outer(n_c, n_c) * delta).sum()) / (n * (n - 1.0))
+    if d_e <= 1e-12:  # every rating identical: no disagreement to measure
+        return 1.0 if d_o <= 1e-12 else 0.0
+    return float(1.0 - d_o / d_e)
+
+
+def _fleiss_kappa(counts: np.ndarray) -> float:
+    """Fleiss' kappa from an ``N x k`` table of how many raters put each unit in each category.
+
+    Every row must sum to the same number of raters ``n``.
+    """
+    n_units, _ = counts.shape
+    n = float(counts[0].sum())
+    p_j = counts.sum(axis=0) / (n_units * n)
+    p_i = (counts * (counts - 1)).sum(axis=1) / (n * (n - 1.0))
+    p_bar = float(p_i.mean())
+    p_e = float((p_j**2).sum())
+    if abs(1.0 - p_e) <= 1e-12:
+        return 1.0 if p_bar >= 1.0 - 1e-12 else 0.0
+    return float((p_bar - p_e) / (1.0 - p_e))
+
+
+def rater_agreement(
+    ratings: Mapping[str, Mapping[str, float]],
+    *,
+    pass_threshold: float = 0.75,
+    min_alpha: float = 0.667,
+) -> RaterAgreement:
+    """Measure how well several human raters agree, before trusting their labels as truth.
+
+    ``ratings`` maps a sample id to the score each rater gave it (``{"s1": {"ann": 0.9,
+    "bo": 0.8}}``), with scores in ``[0, 1]``; raters may skip samples. Samples with a
+    single rating are ignored. ``reliable`` is ``alpha_nominal >= min_alpha``; the default
+    0.667 is Krippendorff's floor for drawing even tentative conclusions from the data, and
+    0.8 is his bar for relying on it.
+    """
+    if not (0.0 <= pass_threshold <= 1.0):
+        raise ValueError("pass_threshold must be in [0, 1].")
+    if not (0.0 <= min_alpha <= 1.0):
+        raise ValueError("min_alpha must be in [0, 1].")
+    units: list[list[float]] = []
+    raters: set[str] = set()
+    for sample_id, by_rater in ratings.items():
+        for rater, score in by_rater.items():
+            if not (0.0 <= score <= 1.0):
+                raise ValueError(f"Score {score!r} by {rater!r} on {sample_id!r} is not in [0, 1].")
+        if len(by_rater) >= 2:
+            units.append([float(v) for v in by_rater.values()])
+            raters.update(by_rater)
+    if not units:
+        raise ValueError("rater_agreement needs at least one sample with two or more ratings.")
+
+    binary = [[1.0 if v >= pass_threshold else 0.0 for v in unit] for unit in units]
+    agreeing = sum(sum(c * (c - 1) for c in (unit.count(0.0), unit.count(1.0))) for unit in binary)
+    pairs = sum(len(unit) * (len(unit) - 1) for unit in binary)
+
+    fleiss: float | None = None
+    if len({len(unit) for unit in units}) == 1:
+        table = np.array([[unit.count(0.0), unit.count(1.0)] for unit in binary], dtype=float)
+        fleiss = round(_fleiss_kappa(table), 6)
+
+    alpha_nominal = _krippendorff_alpha(binary, "nominal")
+    return RaterAgreement(
+        sample_count=len(units),
+        rater_count=len(raters),
+        rating_count=sum(len(unit) for unit in units),
+        pass_threshold=pass_threshold,
+        raw_agreement=round(agreeing / pairs, 6),
+        alpha_nominal=round(alpha_nominal, 6),
+        alpha_interval=round(_krippendorff_alpha(units, "interval"), 6),
+        fleiss_kappa=fleiss,
+        min_alpha=min_alpha,
+        reliable=alpha_nominal >= min_alpha,
+    )
+
+
 class JudgeCalibrator:
     """Evaluates whether an automated judge is calibrated enough to gate releases."""
 
@@ -194,15 +326,27 @@ class JudgeCalibrator:
         max_ece: float = 0.12,
         max_false_pass_rate: float = 0.15,
         n_bins: int = 10,
+        min_rater_alpha: float = 0.667,
     ) -> None:
         self.pass_threshold = pass_threshold
         self.min_kappa = min_kappa
         self.max_ece = max_ece
         self.max_false_pass_rate = max_false_pass_rate
         self.n_bins = max(2, n_bins)
+        self.min_rater_alpha = min_rater_alpha
 
-    def evaluate(self, pairs: Sequence[CalibrationPair]) -> CalibrationReport:
-        """Compute alignment, correlation, calibration error, and slice warnings."""
+    def evaluate(
+        self,
+        pairs: Sequence[CalibrationPair],
+        *,
+        rater_scores: Mapping[str, Mapping[str, float]] | None = None,
+    ) -> CalibrationReport:
+        """Compute alignment, correlation, calibration error, and slice warnings.
+
+        ``rater_scores`` (sample id to each human rater's score) adds a `RaterAgreement`
+        for the humans behind ``human_score``. Low agreement warns that the judge is being
+        measured against noisy labels; it does not change ``is_trustworthy``.
+        """
         if not pairs:
             raise ValueError("Calibration requires at least one CalibrationPair.")
 
@@ -282,6 +426,25 @@ class JudgeCalibrator:
                     f"Slice {sr.slice_name!r} under-calibrated (kappa={sr.cohens_kappa:.3f})."
                 )
 
+        agreement: RaterAgreement | None = None
+        if rater_scores is not None:
+            agreement = rater_agreement(
+                rater_scores, pass_threshold=self.pass_threshold, min_alpha=self.min_rater_alpha
+            )
+            rated = {sid for sid, by_rater in rater_scores.items() if len(by_rater) >= 2}
+            if not rated & {p.sample_id for p in pairs}:
+                warnings.append(
+                    "None of the multiply-rated samples are in the calibration set, so the "
+                    "rater agreement may not describe these labels."
+                )
+            if not agreement.reliable:
+                warnings.append(
+                    f"Human raters agree only weakly on pass/fail (Krippendorff's alpha="
+                    f"{agreement.alpha_nominal:.3f} < {self.min_rater_alpha:.3f}): the judge's "
+                    f"kappa ({kappa:.3f}) is measured against noisy labels and is attenuated "
+                    "by it. Adjudicate the labels before trusting a close call."
+                )
+
         trustworthy = (
             kappa >= self.min_kappa
             and ece <= self.max_ece
@@ -304,4 +467,5 @@ class JudgeCalibrator:
             warnings=warnings,
             reliability_bins=bins,
             slices=slice_reports,
+            rater_agreement=agreement,
         )
