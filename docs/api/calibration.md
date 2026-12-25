@@ -46,6 +46,50 @@ Scores are binarised at `pass_threshold` for kappa and the error rates. ECE uses
 `judge_confidence` when it is set and falls back to `judge_score` otherwise. Slices are
 reported only when more than one `slice_name` is present.
 
+## How sure is the verdict?
+
+Kappa, ECE and the error rates are point estimates from however many pairs you labeled.
+`n_bootstrap` adds a percentile bootstrap interval for each (pairs resampled with
+replacement) and warns when a trust metric's interval contains its threshold, so a
+borderline judge isn't trusted, or rejected, on a number that could land on either side:
+
+```python
+import numpy as np
+
+from celesta import CalibrationPair, JudgeCalibrator
+
+# A calibrated but middling judge: confidence p, human pass ~ Bernoulli(p).
+rng = np.random.default_rng(0)
+p = rng.beta(0.5, 0.5, 120)
+pairs = [
+    CalibrationPair(
+        sample_id=f"s{i}",
+        human_score=float(rng.uniform() < p[i]),
+        judge_score=float(p[i]),
+        judge_confidence=float(p[i]),
+    )
+    for i in range(120)
+]
+
+report = JudgeCalibrator(pass_threshold=0.5, n_bootstrap=300).evaluate(pairs)
+kappa = report.interval("cohens_kappa")
+assert kappa is not None
+print(f"kappa={kappa.estimate:.3f}  95% CI [{kappa.ci_low:.3f}, {kappa.ci_high:.3f}]")
+assert kappa.ci_low < 0.6 < kappa.ci_high  # the trust threshold is inside the interval
+assert any("not settled" in w for w in report.warnings)
+```
+
+`CalibrationReport.intervals` holds a `MetricInterval` per metric (`cohens_kappa`, `ece`,
+`false_pass_rate`, `false_fail_rate`), `report.interval(name)` looks one up, and
+`celesta calibrate --bootstrap N` prints them. Intervals are deterministic for a `seed`
+(default 42) and use `bootstrap_alpha` (default 0.05, a 95% interval). `is_trustworthy`
+is still decided on the point estimates; the warning is what tells you to label more
+pairs before relying on it.
+
+ECE is biased upward by sampling noise, and resamples inherit that bias, so on a small
+set its interval can sit above the point estimate. Read it as the range of ECE values a
+labeled set of this size would produce, not as a symmetric error bar.
+
 ## When is a judge trustworthy?
 
 `is_trustworthy` is true only when all three hold (defaults in brackets):
