@@ -14,7 +14,7 @@ docstring and fully annotated signatures, and the package ships a `py.typed` mar
 
 | Module | Exported names |
 | --- | --- |
-| `celesta.traces` | `Span`, `TraceGraph`, `TraceDiagnostics`, `LoopFinding`, `cluster_traces`, `SpanKind`, `SpanStatus` |
+| `celesta.traces` | `Span`, `TraceGraph`, `TraceDiagnostics`, `LoopFinding`, `cluster_traces`, `diff_traces`, `TraceDiff`, `TraceSetSummary`, `MetricDelta`, `ToolCallDelta`, `SpanKind`, `SpanStatus` |
 | `celesta.otel` | `load_otel_genai` |
 | `celesta.langfuse` | `load_langfuse` |
 | `celesta.rubrics` | `Rubric`, `Criterion`, `CriterionScorer`, `CriterionResult`, `EvalSample`, `EvalResult`, `JudgeVerdict` |

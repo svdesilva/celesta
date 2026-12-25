@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `diff_traces` (exported from `celesta`, with `TraceDiff`, `TraceSetSummary`, `MetricDelta`
+  and `ToolCallDelta`): compares a baseline and a candidate set of `TraceGraph`s on spans,
+  critical-path latency (mean and p95), cost, tokens, loops, errors and tool calls per
+  trace, plus a per-tool call-rate table, and renders the result as Markdown or JSON.
+  `celesta trace BASELINE --diff CANDIDATE` prints the same tables, or writes them with
+  `--markdown` / `--json`.
+
 ## [0.4.0] - 2026-12-24
 
 ## [0.3.0] - 2026-12-24
