@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- JSON Schema for the decision that `celesta gate --json` and the GitHub Action's `json-path`
+  write, generated from `GateDecision` and published at
+  `docs/schemas/celesta-gate-decision.schema.json` (draft 2020-12, titled "celesta gate
+  decision"). A test keeps it in sync with the model and validates the archived release
+  decisions and a fresh CLI run against it. Documented on the command-line page.
+
 ## [0.4.0] - 2026-12-24
 
 ## [0.3.0] - 2026-12-24

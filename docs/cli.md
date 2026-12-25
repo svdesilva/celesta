@@ -31,6 +31,25 @@ celesta gate examples/gate/celesta.yml \
 With neither `--markdown` nor `--json`, the memo goes to stdout. A one-line verdict summary
 always goes to stderr, so `--json -` gives clean JSON to pipe into other tools.
 
+### Decision JSON
+
+`--json` writes the `GateDecision` model: the verdict, every check with its `passed`,
+`severity` and `detail`, the bootstrap interval, pass and veto rates, segments and the
+rollback triggers. Its JSON Schema is published at
+[`schemas/celesta-gate-decision.schema.json`](schemas/celesta-gate-decision.schema.json)
+(draft 2020-12) for dashboards, release bots and anything else that reads the file; the
+GitHub Action's `json-path` output points at the same document. The schema is generated
+from the model and a test fails if it drifts; after changing `GateDecision` or a model it
+holds, regenerate it with:
+
+```bash
+python -c "import json; from celesta import GateDecision; print(json.dumps(GateDecision.model_json_schema(), indent=2))" \
+  > docs/schemas/celesta-gate-decision.schema.json
+```
+
+Before 1.0 a release may add optional fields to the decision (see the
+[public API page](public-api.md)); readers should ignore keys they do not know.
+
 **Exit codes:** `0` for `SHIP`, `1` for `HOLD` or `ROLLBACK`, `2` for invalid input (a
 missing file, an unknown config key, a malformed record). A CI step can fail on anything
 but `SHIP` without parsing the output.

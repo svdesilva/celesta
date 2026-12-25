@@ -1,0 +1,287 @@
+{
+  "$defs": {
+    "BootstrapResult": {
+      "description": "Confidence interval and hypothesis test for candidate vs. baseline quality.",
+      "properties": {
+        "baseline_mean": {
+          "title": "Baseline Mean",
+          "type": "number"
+        },
+        "candidate_mean": {
+          "title": "Candidate Mean",
+          "type": "number"
+        },
+        "mean_delta": {
+          "title": "Mean Delta",
+          "type": "number"
+        },
+        "ci_low": {
+          "title": "Ci Low",
+          "type": "number"
+        },
+        "ci_high": {
+          "title": "Ci High",
+          "type": "number"
+        },
+        "alpha": {
+          "title": "Alpha",
+          "type": "number"
+        },
+        "n_resamples": {
+          "title": "N Resamples",
+          "type": "integer"
+        },
+        "paired": {
+          "title": "Paired",
+          "type": "boolean"
+        },
+        "p_value_non_inferior": {
+          "title": "P Value Non Inferior",
+          "type": "number"
+        }
+      },
+      "required": [
+        "baseline_mean",
+        "candidate_mean",
+        "mean_delta",
+        "ci_low",
+        "ci_high",
+        "alpha",
+        "n_resamples",
+        "paired",
+        "p_value_non_inferior"
+      ],
+      "title": "BootstrapResult",
+      "type": "object"
+    },
+    "GateCheck": {
+      "description": "Individual check outcome inside a PromotionGate decision.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "severity": {
+          "default": "blocker",
+          "enum": [
+            "blocker",
+            "warning"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "passed",
+        "detail"
+      ],
+      "title": "GateCheck",
+      "type": "object"
+    },
+    "SegmentResult": {
+      "description": "Candidate-vs-baseline comparison within one segment of the eval set.",
+      "properties": {
+        "segment": {
+          "title": "Segment",
+          "type": "string"
+        },
+        "sample_count": {
+          "title": "Sample Count",
+          "type": "integer"
+        },
+        "baseline_mean": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Baseline Mean"
+        },
+        "candidate_mean": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Candidate Mean"
+        },
+        "mean_delta": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mean Delta"
+        },
+        "ci_low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ci Low"
+        },
+        "ci_high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ci High"
+        },
+        "alpha": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Alpha"
+        },
+        "judged": {
+          "title": "Judged",
+          "type": "boolean"
+        },
+        "regressed": {
+          "default": false,
+          "title": "Regressed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "segment",
+        "sample_count",
+        "judged"
+      ],
+      "title": "SegmentResult",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Complete release recommendation and evidence packet.\n\nThis is what ``celesta gate --json`` and the GitHub Action's ``json-path`` output write.\nIts JSON Schema is published at ``docs/schemas/celesta-gate-decision.schema.json`` for\ndownstream tooling; a test keeps the file in sync with the model.",
+  "properties": {
+    "release_name": {
+      "title": "Release Name",
+      "type": "string"
+    },
+    "verdict": {
+      "enum": [
+        "SHIP",
+        "HOLD",
+        "ROLLBACK"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    },
+    "checks": {
+      "items": {
+        "$ref": "#/$defs/GateCheck"
+      },
+      "title": "Checks",
+      "type": "array"
+    },
+    "bootstrap": {
+      "$ref": "#/$defs/BootstrapResult"
+    },
+    "candidate_pass_rate": {
+      "title": "Candidate Pass Rate",
+      "type": "number"
+    },
+    "candidate_veto_rate": {
+      "title": "Candidate Veto Rate",
+      "type": "number"
+    },
+    "judge_corrected_pass_rate": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Judge Corrected Pass Rate"
+    },
+    "sample_count": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sample Count"
+    },
+    "required_sample_size": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Required Sample Size"
+    },
+    "segments": {
+      "items": {
+        "$ref": "#/$defs/SegmentResult"
+      },
+      "title": "Segments",
+      "type": "array"
+    },
+    "rollback_triggers": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Rollback Triggers",
+      "type": "array"
+    }
+  },
+  "required": [
+    "release_name",
+    "verdict",
+    "checks",
+    "bootstrap",
+    "candidate_pass_rate",
+    "candidate_veto_rate"
+  ],
+  "title": "celesta gate decision",
+  "type": "object"
+}

@@ -55,6 +55,10 @@ YAML language server (VS Code with the Red Hat YAML extension, Neovim, JetBrains
 from the `# yaml-language-server: $schema=...` comment above, which gives completion, hover
 docs and inline errors for typos and out-of-range values.
 
+The decision that `celesta gate --json` writes has its own schema,
+[`schemas/celesta-gate-decision.schema.json`](schemas/celesta-gate-decision.schema.json),
+described on the [command-line page](cli.md#decision-json).
+
 The file is generated from the model and a test fails if it drifts. After changing
 `GateConfig` or `GateThresholds`, regenerate it with:
 

@@ -50,7 +50,7 @@ The config and result files use the same formats as the CLI: see the
 | `verdict` | `SHIP`, `HOLD` or `ROLLBACK`. Unset when the input was invalid. |
 | `exit-code` | Exit code of `celesta gate`: `0` SHIP, `1` HOLD or ROLLBACK, `2` invalid input. |
 | `memo-path` | Path to the Markdown memo under `$RUNNER_TEMP`, for example to upload as an artifact. |
-| `json-path` | Path to the full `GateDecision` as JSON. |
+| `json-path` | Path to the full `GateDecision` as JSON ([schema](schemas/celesta-gate-decision.schema.json)). |
 
 ## PR comment
 
