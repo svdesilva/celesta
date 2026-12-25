@@ -33,6 +33,7 @@ thresholds:
 | `max_veto_rate` | number in [0, 1] | `0.0` | `hard_veto_rate`: candidate veto rate ≤ this. |
 | `max_regression` | number ≥ 0 | `0.02` | `statistical_non_regression`: bootstrap CI lower bound ≥ `-max_regression`. |
 | `min_lift` | number | `-0.02` | `statistical_non_regression`: observed mean delta ≥ this. |
+| `equivalence_margin` | number > 0 or `null` | `null` | `equivalence`: the 90% bootstrap CI of the delta must lie within ±this (TOST), for changes that should be quality-neutral. `null` disables the check. |
 | `max_p95_latency_ms` | number > 0 or `null` | `null` | `p95_latency_budget`, when candidate rows carry `latency_ms`. |
 | `max_mean_cost_usd` | number ≥ 0 or `null` | `null` | `mean_cost_budget`, when candidate rows carry `cost_usd`. |
 | `require_calibrated_judge` | boolean | `true` | Whether a failing `judge_calibration` check blocks or only warns. |
