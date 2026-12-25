@@ -33,6 +33,20 @@
           "title": "Min Lift",
           "type": "number"
         },
+        "equivalence_margin": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "equivalence check (TOST): the 90% bootstrap CI of the delta must lie within +/- this, so a quality-neutral change is neither worse nor better than the baseline by more than the margin. null disables it.",
+          "title": "Equivalence Margin"
+        },
         "max_p95_latency_ms": {
           "anyOf": [
             {
