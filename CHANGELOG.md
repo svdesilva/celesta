@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `load_langfuse_scores` (exported from `celesta`): pairs a human score with a judge score per
+  trace from a Langfuse export (the `scores` array of a trace object, a `GET /api/public/scores`
+  page, a score list or JSON Lines) and returns `CalibrationPair` rows for `JudgeCalibrator`.
+  Optional `confidence` and `slice_by` scores map to `judge_confidence` and `slice_name`,
+  `BOOLEAN` scores become 0/1, `value_ranges` rescales ratings not on `[0, 1]`, and the
+  latest score of a name wins when a trace was scored twice.
+
 ## [0.4.0] - 2026-12-24
 
 ## [0.3.0] - 2026-12-24
