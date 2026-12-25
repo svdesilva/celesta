@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import difflib
 import math
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -10,7 +11,7 @@ from typing import Any, Literal
 
 import numpy as np
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from celesta.calibration import CalibrationReport
 from celesta.policies import PolicyReport
@@ -31,6 +32,7 @@ __all__ = [
     "SegmentResult",
     "Verdict",
     "bootstrap_compare",
+    "format_config_errors",
     "pareto_frontier",
 ]
 
@@ -327,6 +329,80 @@ class GateConfig(BaseModel):
         """Load and validate a YAML (or JSON) gate config file. An empty file gives defaults."""
         raw: Any = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
         return cls.model_validate({} if raw is None else raw)
+
+
+def _fields_at(model: type[BaseModel], path: Sequence[str]) -> type[BaseModel] | None:
+    """The nested model reached by following ``path`` through ``model``'s fields, if any."""
+    current: type[BaseModel] | None = model
+    for step in path:
+        if current is None or step not in current.model_fields:
+            return None
+        annotation = current.model_fields[step].annotation
+        current = (
+            annotation
+            if isinstance(annotation, type) and issubclass(annotation, BaseModel)
+            else None
+        )
+    return current
+
+
+_BOUNDS = {
+    "greater_than_equal": (">=", "ge"),
+    "greater_than": (">", "gt"),
+    "less_than_equal": ("<=", "le"),
+    "less_than": ("<", "lt"),
+}
+_EXPECTED = {
+    "float": "a number",
+    "int": "an integer",
+    "bool": "true or false",
+    "string": "a string",
+}
+
+
+def format_config_errors(exc: ValidationError) -> list[str]:
+    """One line per problem in a gate config, for people rather than for pydantic.
+
+    Each line names the key by its dotted path and says what was expected, for example
+    ``thresholds.min_pass_rat: unknown key (did you mean 'min_pass_rate'?)`` or
+    ``thresholds.max_regression: must be >= 0 (got -0.02)``. Keys given at the wrong level
+    are pointed to the right one.
+    """
+    lines: list[str] = []
+    for err in exc.errors():
+        loc = tuple(str(part) for part in err["loc"])
+        path = ".".join(loc) or "top level"
+        kind = str(err["type"])
+        given = err.get("input")
+        if kind == "extra_forbidden":
+            key = loc[-1]
+            model = _fields_at(GateConfig, loc[:-1])
+            names = sorted(model.model_fields) if model is not None else []
+            close = difflib.get_close_matches(key, names, n=1, cutoff=0.6)
+            if close:
+                hint = f"did you mean {close[0]!r}?"
+            elif model is GateConfig and key in GateThresholds.model_fields:
+                hint = "it belongs under 'thresholds'"
+            elif model is GateThresholds and key in GateConfig.model_fields:
+                hint = "it is a top-level key, not a threshold"
+            else:
+                hint = f"valid keys: {', '.join(names)}" if names else "no keys are accepted here"
+            lines.append(f"{path}: unknown key ({hint})")
+        elif kind == "model_type":
+            lines.append(
+                f"{path}: must be a mapping of keys to values (got {type(given).__name__})"
+            )
+        elif kind in _BOUNDS:
+            op, ctx_key = _BOUNDS[kind]
+            bound = err.get("ctx", {}).get(ctx_key)
+            lines.append(f"{path}: must be {op} {bound:g} (got {given!r})")
+        elif kind == "string_too_short":
+            lines.append(f"{path}: must not be empty")
+        elif kind.split("_")[0] in _EXPECTED:
+            lines.append(f"{path}: must be {_EXPECTED[kind.split('_')[0]]} (got {given!r})")
+        else:
+            lines.append(f"{path}: {err['msg']} (got {given!r})")
+    return lines
 
 
 class SegmentResult(BaseModel):

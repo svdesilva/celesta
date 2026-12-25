@@ -27,6 +27,7 @@ celesta gate examples/gate/celesta.yml \
 | `--json PATH` | Write the full `GateDecision` as JSON to `PATH` (`-` for stdout). |
 | `--calibration PAIRS` | JSON list of `CalibrationPair` objects; adds the `judge_calibration` check. |
 | `--release NAME` | Release name for the memo, overriding `release` in the config. |
+| `--explain` | Validate the config and print its effective keys and checks instead of running the gate. |
 
 With neither `--markdown` nor `--json`, the memo goes to stdout. A one-line verdict summary
 always goes to stderr, so `--json -` gives clean JSON to pipe into other tools.
@@ -53,6 +54,30 @@ thresholds:           # any GateThresholds field
 ```
 
 `thresholds` takes the fields of `GateThresholds`; anything left out keeps its default.
+
+### Checking a config
+
+`celesta gate CONFIG --explain` validates the file without result files and prints every
+key with its effective value, whether it came from the file or is a default, and what it
+means, followed by each gate check with its severity and when it runs (always, only with
+`--calibration`, only when rows carry `latency_ms`, or off because a threshold is `null`).
+It exits `0` when the config is valid and `2` when it is not.
+
+```bash
+celesta gate celesta.yml --explain
+```
+
+An invalid config, with or without `--explain`, is reported one problem per line, naming
+the key by its path, what was expected and what was given. Unknown keys get the closest
+valid name, or a pointer to the right level when a threshold was written at the top:
+
+```text
+celesta gate: celesta.yml is not a valid gate config:
+  releese: unknown key (did you mean 'release'?)
+  thresholds.min_pass_rat: unknown key (did you mean 'min_pass_rate'?)
+  thresholds.max_regression: must be >= 0 (got -0.02)
+  min_power: unknown key (it belongs under 'thresholds')
+```
 
 ### Result files
 

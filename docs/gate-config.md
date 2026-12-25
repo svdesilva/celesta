@@ -43,6 +43,9 @@ thresholds:
 | `min_segment_size` | integer ≥ 2 | `20` | Segments with fewer paired samples are listed, not judged. |
 | `correct_pass_rate_for_judge` | boolean | `false` | `rubric_pass_rate` uses the judge-corrected pass rate when `--calibration` is given. |
 
+`celesta gate celesta.yml --explain` prints this table for your file, with the effective
+value of every key and which checks it turns on; an invalid file is reported one problem
+per line with the closest valid key name (see the [command-line page](cli.md#checking-a-config)).
 How each check decides, and how the verdict follows from the checks, is in the
 [gate checks table](api/gates.md#gate-checks). The statistics behind
 `max_regression` are on the [statistics page](statistics.md).

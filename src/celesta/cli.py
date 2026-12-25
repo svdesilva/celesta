@@ -16,7 +16,7 @@ from rich.table import Table
 
 from celesta import __version__
 from celesta.calibration import CalibrationPair, CalibrationReport, JudgeCalibrator
-from celesta.gates import GateConfig, GateDecision, PromotionGate
+from celesta.gates import GateConfig, GateDecision, PromotionGate, format_config_errors
 from celesta.policies import PolicyEngine, PolicySet
 from celesta.rubrics import EvalResult
 from celesta.traces import TraceGraph
@@ -212,6 +212,89 @@ def run_gate(
     )
 
 
+def _config_rows(config: GateConfig) -> list[tuple[str, str, str, str, str]]:
+    """``(section, key, value, source, meaning)`` for every config key.
+
+    ``section`` is ``""`` for top-level keys and ``"thresholds"`` for the thresholds.
+    """
+    rows: list[tuple[str, str, str, str, str]] = []
+    for name, field in GateConfig.model_fields.items():
+        if name == "thresholds":
+            continue
+        source = "file" if name in config.model_fields_set else "default"
+        rows.append(("", name, json.dumps(getattr(config, name)), source, field.description or ""))
+    thresholds = config.thresholds
+    for name, field in type(thresholds).model_fields.items():
+        source = "file" if name in thresholds.model_fields_set else "default"
+        value = json.dumps(getattr(thresholds, name))
+        rows.append(("thresholds", name, value, source, field.description or ""))
+    return rows
+
+
+def _check_rows(config: GateConfig) -> list[tuple[str, str, str]]:
+    """``(check, severity, runs)`` for every gate check under this config."""
+    t = config.thresholds
+    sample_size = (
+        "off (min_power is null)"
+        if t.min_power is None
+        else "off (max_regression is 0)"
+        if t.max_regression <= 0.0
+        else "always"
+    )
+    pass_rate = "always"
+    if t.correct_pass_rate_for_judge:
+        pass_rate = "always; judge-corrected with --calibration"
+    return [
+        ("statistical_non_regression", "blocker", "always"),
+        ("rubric_pass_rate", "blocker", pass_rate),
+        ("sample_size", "blocker" if t.require_adequate_sample else "warning", sample_size),
+        ("segment_non_regression", "blocker", "when result rows carry `segment`"),
+        ("hard_veto_rate", "blocker", "always"),
+        ("policy_guardrails", "blocker", "Python API only (policy_reports)"),
+        (
+            "judge_calibration",
+            "blocker" if t.require_calibrated_judge else "warning",
+            "with --calibration",
+        ),
+        (
+            "p95_latency_budget",
+            "blocker",
+            "off (max_p95_latency_ms is null)"
+            if t.max_p95_latency_ms is None
+            else "when candidate rows carry `latency_ms`",
+        ),
+        (
+            "mean_cost_budget",
+            "blocker",
+            "off (max_mean_cost_usd is null)"
+            if t.max_mean_cost_usd is None
+            else "when candidate rows carry `cost_usd`",
+        ),
+    ]
+
+
+def _explain_config(config: GateConfig, source: Path, console: Console) -> None:
+    console.print(f"{source}: valid gate config", markup=False, highlight=False, soft_wrap=True)
+    rows = _config_rows(config)
+    for section, title in (("", "Config"), ("thresholds", "thresholds")):
+        table = Table(title=title)
+        table.add_column("Key", style="cyan", no_wrap=True)
+        table.add_column("Value", justify="right")
+        table.add_column("Source")
+        table.add_column("Meaning")
+        for sec, key, value, origin, meaning in rows:
+            if sec == section:
+                table.add_row(key, value, origin, meaning)
+        console.print(table)
+    checks = Table(title="Gate checks")
+    checks.add_column("Check", style="cyan", no_wrap=True)
+    checks.add_column("Severity")
+    checks.add_column("Runs")
+    for name, severity, runs in _check_rows(config):
+        checks.add_row(name, severity, runs)
+    console.print(checks)
+
+
 def _cmd_gate(args: argparse.Namespace, console: Console) -> int:
     err = Console(stderr=True)
     if args.markdown == "-" and args.json == "-":
@@ -219,6 +302,29 @@ def _cmd_gate(args: argparse.Namespace, console: Console) -> int:
         return 2
     try:
         config = GateConfig.from_yaml(args.config)
+    except ValidationError as exc:
+        err.print(
+            f"celesta gate: {args.config} is not a valid gate config:",
+            markup=False,
+            highlight=False,
+            soft_wrap=True,
+        )
+        for line in format_config_errors(exc):
+            err.print(f"  {line}", markup=False, highlight=False, soft_wrap=True)
+        return 2
+    except (OSError, yaml.YAMLError) as exc:
+        err.print(f"[red]celesta gate: {exc}[/red]", markup=True, highlight=False)
+        return 2
+    if args.explain:
+        _explain_config(config, args.config, console)
+        return 0
+    if args.baseline is None or args.candidate is None:
+        err.print(
+            "celesta gate: BASELINE and CANDIDATE are required unless --explain is given.",
+            markup=False,
+        )
+        return 2
+    try:
         pairs: list[CalibrationPair] | None = None
         if args.calibration is not None:
             raw = json.loads(args.calibration.read_text(encoding="utf-8"))
@@ -303,12 +409,22 @@ def build_parser() -> argparse.ArgumentParser:
         description=(
             "Run the promotion gate on per-sample baseline and candidate results and emit the "
             "decision memo as Markdown and/or JSON. Exit code: 0 SHIP, 1 HOLD or ROLLBACK, "
-            "2 invalid input."
+            "2 invalid input. With --explain, only validate the config and print every "
+            "effective key and which checks will run (exit 0 if valid, 2 if not)."
         ),
     )
     gate_p.add_argument("config", type=Path, help="Gate config (YAML or JSON).")
-    gate_p.add_argument("baseline", type=Path, help="Baseline results (JSON array or JSONL).")
-    gate_p.add_argument("candidate", type=Path, help="Candidate results (JSON array or JSONL).")
+    gate_p.add_argument(
+        "baseline", type=Path, nargs="?", help="Baseline results (JSON array or JSONL)."
+    )
+    gate_p.add_argument(
+        "candidate", type=Path, nargs="?", help="Candidate results (JSON array or JSONL)."
+    )
+    gate_p.add_argument(
+        "--explain",
+        action="store_true",
+        help="Validate CONFIG and print its effective keys, defaults and checks; do not run.",
+    )
     gate_p.add_argument(
         "--calibration",
         type=Path,
