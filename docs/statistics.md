@@ -272,7 +272,8 @@ where $p_o$ is raw pass/fail agreement and $\hat y_i = \mathbf{1}[\text{judge\_s
 - **ECE is biased upward on small samples.** Even a perfectly calibrated judge shows a
   positive ECE from sampling noise in sparse bins. Below a few hundred labelled pairs, read
   the reliability bins (and their counts) rather than the single number, and put a bootstrap
-  interval on it as `examples/calibration_noisy_judge.py` does.
+  interval on it with `JudgeCalibrator(n_bootstrap=500)` (the interval inherits the upward
+  bias, so it can sit above the point estimate on a small set).
 - **Gaps of opposite sign do not cancel.** Over-confidence in one bin and under-confidence in
   another both add to ECE; the reliability diagram shows which direction the judge is off.
 - **Without `judge_confidence`, ECE measures the score as a probability.** That is only

@@ -10,6 +10,17 @@ celesta gate celesta.yml baseline.jsonl candidate.jsonl  # SHIP / HOLD / ROLLBAC
 celesta studio                                   # local web app (studio extra)
 ```
 
+## `celesta calibrate`
+
+Runs [`JudgeCalibrator`](api/calibration.md) on a JSON list of `CalibrationPair` objects
+and prints the verdict, kappa, Spearman rho, ECE and the false-pass rate. Exit code `0`
+when the judge is trustworthy, `1` otherwise.
+
+| Option | Effect |
+|---|---|
+| `--threshold T` | Binary pass threshold for kappa and the error rates (default `0.75`). |
+| `--bootstrap N` | Resample the pairs `N` times and print 95% bootstrap intervals for kappa, ECE and the error rates; warns when a trust metric's interval contains its threshold. |
+
 ## `celesta gate`
 
 Runs [`PromotionGate`](api/gates.md) on per-sample results for what is live (the baseline)

@@ -72,3 +72,7 @@ Taken off hold after v0.3.0 (2026-12-24).
 - [x] 36 `docs/launch-post`: write-up in `docs/blog/` on why ship gates need statistics
 - [x] 37 `docs/retro-memo`: retro memo across all release decisions
 - [ ] 38 `release/v0.5.0`
+
+## v0.6.0: Post-launch
+
+- [x] 43 `feat/calibration-bootstrap-ci`: bootstrap confidence intervals for kappa, ECE and the error rates in the calibration report, with an unsettled-verdict warning
