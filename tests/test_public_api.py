@@ -53,7 +53,7 @@ FROZEN_API: dict[str, tuple[str, ...]] = {
         "bootstrap_compare",
         "pareto_frontier",
     ),
-    "langfuse": ("load_langfuse",),
+    "langfuse": ("load_langfuse", "load_langfuse_scores"),
     "otel": ("load_otel_genai",),
     "policies": (
         "BudgetPolicy",

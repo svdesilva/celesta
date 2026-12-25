@@ -15,6 +15,10 @@ Observation ``type`` decides the span kind, ``usageDetails`` (or legacy ``usage`
 token counts, ``costDetails`` (or ``calculatedTotalCost``) supplies USD cost, and
 ``level="ERROR"`` marks a failed span. Model, level, type and metadata are kept on
 ``Span.attributes``; prompt and completion payloads are not copied.
+
+Langfuse *scores* (a human annotation and an LLM-as-a-judge eval on the same trace, say)
+become :class:`~celesta.calibration.CalibrationPair` rows with :func:`load_langfuse_scores`,
+from the ``scores`` array of a trace object or the ``GET /api/public/scores`` response.
 """
 
 from __future__ import annotations
@@ -25,9 +29,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from celesta.calibration import CalibrationPair
 from celesta.traces import Span, SpanKind, SpanStatus, TraceGraph
 
-__all__ = ["langfuse_observation_to_span", "load_langfuse"]
+__all__ = ["langfuse_observation_to_span", "load_langfuse", "load_langfuse_scores"]
 
 _TYPE_KINDS: dict[str, SpanKind] = {
     "GENERATION": "llm",
@@ -221,3 +226,147 @@ def load_langfuse(source: str | Path | Mapping[str, Any] | Sequence[Any]) -> lis
                 "observation with 'traceId'"
             )
     return [TraceGraph(trace_id=tid, spans=spans) for tid, spans in grouped.items()]
+
+
+def _is_score(item: Mapping[str, Any]) -> bool:
+    return "name" in item and ("value" in item or "stringValue" in item)
+
+
+def _score_items(docs: Iterable[Any]) -> Iterable[Mapping[str, Any]]:
+    """Yield score objects from trace objects (their ``scores`` array) or flat score lists."""
+    for item in _items(docs):
+        if isinstance(item.get("scores"), list):
+            trace_id = item.get("id")
+            for score in item["scores"]:
+                if not isinstance(score, Mapping):
+                    raise ValueError(
+                        f"Trace {trace_id!r} lists score ids, not objects; export it with "
+                        "GET /api/public/traces/{traceId} or GET /api/public/scores"
+                    )
+                yield score if score.get("traceId") else {**score, "traceId": trace_id}
+        elif _is_score(item):
+            yield item
+        else:
+            raise ValueError(
+                "Unrecognised Langfuse JSON: expected a trace with 'scores' or a score object "
+                "with 'name' and 'value'"
+            )
+
+
+def _score_value(score: Mapping[str, Any], value_range: tuple[float, float] | None) -> float:
+    raw = score.get("value")
+    if raw is None:
+        text = str(score.get("stringValue") or "").strip().lower()
+        if text in {"true", "false"}:
+            raw = 1.0 if text == "true" else 0.0
+        else:
+            raise ValueError(
+                f"Langfuse score {score.get('name')!r} on trace {score.get('traceId')!r} has no "
+                "numeric value (categorical scores can only be used for slice_by)"
+            )
+    value = float(raw)
+    if value_range is not None:
+        lo, hi = value_range
+        value = (value - lo) / (hi - lo)
+    if not (0.0 <= value <= 1.0):
+        raise ValueError(
+            f"Langfuse score {score.get('name')!r} on trace {score.get('traceId')!r} is {raw}, "
+            "outside [0, 1]; give its (min, max) in value_ranges to rescale it"
+        )
+    return value
+
+
+def load_langfuse_scores(
+    source: str | Path | Mapping[str, Any] | Sequence[Any],
+    *,
+    human: str,
+    judge: str,
+    confidence: str | None = None,
+    slice_by: str | None = None,
+    value_ranges: Mapping[str, tuple[float, float]] | None = None,
+) -> list[CalibrationPair]:
+    """Pair a human score with a judge score per trace, as calibration pairs.
+
+    Args:
+        source: A path to a JSON or JSON Lines export, or parsed data: trace objects with a
+            ``scores`` array (``GET /api/public/traces/{traceId}``), a paginated
+            ``{"data": [...]}`` response from ``GET /api/public/scores``, a list of score
+            objects, or a mix.
+        human: Name of the score holding the human (ground-truth) label, typically an
+            ``ANNOTATION`` score.
+        judge: Name of the automated judge's score, typically an ``EVAL`` score.
+        confidence: Optional name of a score holding the judge's confidence in ``[0, 1]``.
+        slice_by: Optional name of a (usually ``CATEGORICAL``) score whose ``stringValue``
+            (else ``value``) names the trace's slice; traces without it fall in ``"all"``.
+        value_ranges: ``(min, max)`` per score name for scores not already on ``[0, 1]``,
+            such as a 1-to-5 human rating; values are rescaled linearly.
+
+    Returns:
+        One pair per trace that carries both the ``human`` and the ``judge`` score, keyed by
+        trace id, in order of first appearance. ``BOOLEAN`` scores map to 0 and 1. When a
+        trace has several scores with the same name, the latest ``timestamp`` wins.
+
+    Raises:
+        ValueError: If no trace carries both scores, a score value is outside ``[0, 1]`` after
+            rescaling, a needed score is categorical, or an object has an unknown shape.
+
+    Example:
+        ```python
+        from celesta import JudgeCalibrator
+        from celesta.langfuse import load_langfuse_scores
+
+        pairs = load_langfuse_scores(
+            "scores.json", human="reviewer-pass", judge="llm-judge", slice_by="language"
+        )
+        print(JudgeCalibrator(pass_threshold=0.5).evaluate(pairs).is_trustworthy)
+        ```
+    """
+    wanted = (
+        {human, judge}
+        | ({confidence} if confidence else set())
+        | ({slice_by} if slice_by else set())
+    )
+    ranges = dict(value_ranges or {})
+    for name, (lo, hi) in ranges.items():
+        if hi <= lo:
+            raise ValueError(f"value_ranges[{name!r}] must be (min, max) with max > min")
+    # trace id -> score name -> (timestamp, score)
+    latest: dict[str, dict[str, tuple[str, Mapping[str, Any]]]] = {}
+    for score in _score_items(_documents(source)):
+        name = str(score.get("name"))
+        if name not in wanted:
+            continue
+        trace_id = str(score.get("traceId") or "")
+        if not trace_id:
+            raise ValueError(f"Langfuse score {name!r} has no 'traceId'")
+        stamp = str(score.get("timestamp") or "")
+        by_name = latest.setdefault(trace_id, {})
+        if name not in by_name or stamp >= by_name[name][0]:
+            by_name[name] = (stamp, score)
+
+    pairs: list[CalibrationPair] = []
+    for trace_id, by_name in latest.items():
+        if human not in by_name or judge not in by_name:
+            continue
+        slice_name = "all"
+        if slice_by and slice_by in by_name:
+            tag = by_name[slice_by][1]
+            slice_name = str(tag.get("stringValue") or tag.get("value") or "all")
+        conf: float | None = None
+        if confidence and confidence in by_name:
+            conf = _score_value(by_name[confidence][1], ranges.get(confidence))
+        pairs.append(
+            CalibrationPair(
+                sample_id=trace_id,
+                human_score=_score_value(by_name[human][1], ranges.get(human)),
+                judge_score=_score_value(by_name[judge][1], ranges.get(judge)),
+                judge_confidence=conf,
+                slice_name=slice_name,
+            )
+        )
+    if not pairs:
+        raise ValueError(
+            f"No Langfuse trace carries both the {human!r} and the {judge!r} score; check the "
+            "score names (and that the export includes scores)"
+        )
+    return pairs
