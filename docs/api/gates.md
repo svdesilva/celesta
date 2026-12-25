@@ -4,6 +4,8 @@ The statistics that turn evaluation results into a release decision:
 
 - `bootstrap_compare`: confidence interval for the candidate-minus-baseline quality delta
   (paired when both lists are the same length).
+- `equivalence_test`: two one-sided tests (TOST) on the same resamples, for changes that
+  should leave quality unchanged within a margin.
 - `SPRTTest`: Wald's sequential test on a stream of pass/fail outcomes, for canaries that
   should stop as soon as the evidence is clear.
 - `pareto_frontier`: which configurations are not beaten on quality, p95 latency and cost
@@ -91,6 +93,7 @@ Every check is a blocker unless noted. Optional checks run only when their input
 | Check | Passes when | Input |
 |---|---|---|
 | `statistical_non_regression` | bootstrap `ci_low ≥ -max_regression` and `mean_delta ≥ min_lift` | always |
+| `equivalence` | the 90% bootstrap CI of the delta lies within `±equivalence_margin` (TOST) | `equivalence_margin` set |
 | `rubric_pass_rate` | candidate pass rate ≥ `min_pass_rate`; the judge-corrected rate if `correct_pass_rate_for_judge=True` and `calibration` is given | always |
 | `sample_size` | sample count ≥ the count needed for `min_power` against `max_regression`; a warning unless `require_adequate_sample=True` | `min_power` set and `max_regression > 0` |
 | `segment_non_regression` | no segment has a Bonferroni-adjusted CI entirely below 0 **and** a mean drop larger than `max_segment_regression` | `segments` |
@@ -102,6 +105,68 @@ Every check is a blocker unless noted. Optional checks run only when their input
 
 The verdict is `SHIP` when no blocker fails. Otherwise it is `ROLLBACK` if the whole CI is
 below zero or the veto rate exceeds `max(0.05, max_veto_rate)`, and `HOLD` if not.
+
+## Equivalence: changes that should not move quality
+
+Non-regression asks "is the candidate no worse?", which is the right question for a change
+meant to improve quality. A model swap to cut cost, a prompt refactor or a provider
+migration makes a different claim: quality is unchanged. For those, set
+`equivalence_margin` and the gate adds an `equivalence` check, two one-sided tests
+(TOST) on the paired bootstrap:
+
+```python
+import numpy as np
+
+from celesta import EvalResult, GateThresholds, PromotionGate, equivalence_test
+
+rng = np.random.default_rng(0)
+baseline = rng.uniform(0.6, 0.9, 300)
+candidate = np.clip(baseline + rng.normal(0.0, 0.05, 300), 0, 1)  # same quality, cheaper
+
+tost = equivalence_test(baseline.tolist(), candidate.tolist(), margin=0.02)
+assert tost.equivalent and -0.02 < tost.ci_low and tost.ci_high < 0.02
+assert tost.p_value <= 0.05
+
+
+def results(scores: np.ndarray) -> list[EvalResult]:
+    return [
+        EvalResult(
+            sample_id=f"s{i}",
+            rubric_name="r",
+            rubric_version="1",
+            overall_score=float(s),
+            passed=s >= 0.6,
+            veto_triggered=False,
+            confidence=1.0,
+            criteria=[],
+        )
+        for i, s in enumerate(scores)
+    ]
+
+
+gate = PromotionGate(GateThresholds(min_pass_rate=0.5, equivalence_margin=0.02))
+decision = gate.evaluate("small-model-swap", results(baseline), results(candidate))
+assert decision.verdict == "SHIP"
+assert decision.equivalence is not None and decision.equivalence.equivalent
+```
+
+How it decides:
+
+- The null hypotheses are `delta <= -margin` and `delta >= +margin`, each tested at
+  `alpha = 0.05` on the bootstrap distribution of the delta (the same resamples as
+  `statistical_non_regression`). Both are rejected when the `1 - 2 * alpha = 90%`
+  percentile interval lies strictly inside `(-margin, +margin)`.
+- `EquivalenceResult.p_value` is the larger of the two one-sided bootstrap tail fractions,
+  the TOST p-value; `ci_low` and `ci_high` are the 90% interval the memo shows.
+- The check is a blocker and runs alongside `statistical_non_regression`, so a candidate
+  that is *better* by more than the margin fails `equivalence` and holds the release: for a
+  change that claims to be neutral, a large gain is as much a surprise as a loss (a leaked
+  answer key, a judge drift, a changed eval set). Widen the margin, or drop the key, when
+  improvement is the goal.
+- A small or noisy eval set gives a wide interval and fails the check; equivalence cannot be
+  shown by lack of evidence. `sample_size` reports how many samples the margin needs.
+
+From the CLI, add `equivalence_margin` under `thresholds` in `celesta.yml`.
 
 ## Per-segment checks
 
