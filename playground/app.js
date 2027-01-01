@@ -65,7 +65,6 @@ async function init() {
   wireThresholds();
   wireOutputs();
   wireKeys();
-  wireSpotlight();
   addEventListener("resize", () => state.decision && drawChart(state.decision, false));
 
   if (!(await fromHash())) await loadScenario(catalog.scenarios[0].key);
@@ -78,7 +77,8 @@ function wireTheme() {
   const sync = () => {
     const dark = document.documentElement.dataset.theme !== "light";
     btn.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
-    document.querySelector('meta[name="theme-color"]').content = dark ? "#15120f" : "#f6f1e8";
+    // An explicit choice overrides the system preference, so both media-keyed metas get the same colour.
+    for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = dark ? "#0d0c0b" : "#f4f2ec";
   };
   btn.addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
@@ -546,7 +546,6 @@ function drawChart(d, animate = true) {
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.setAttribute("aria-label", `Bootstrap distribution of the change in quality. 95% interval ${signed(d.boot.ciLow)} to ${signed(d.boot.ciHigh)}; the regression floor is ${signed(floor)}.`);
   svg.innerHTML =
-    `<defs><linearGradient id="bar-grad" x1="0" y1="0" x2="0" y2="1"><stop class="stop-1" offset="0"></stop><stop class="stop-2" offset="1"></stop></linearGradient></defs>` +
     `<rect class="band" x="${x(d.boot.ciLow)}" y="${pad.t - 6}" width="${Math.max(2, x(d.boot.ciHigh) - x(d.boot.ciLow))}" height="${H - pad.t - pad.b + 6}" rx="8"></rect>` +
     bars +
     `<line class="axis" x1="${pad.l}" x2="${W - pad.r}" y1="${H - pad.b}" y2="${H - pad.b}"></line>` +
@@ -705,18 +704,6 @@ function toast(msg, bad = false) {
   t.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (t.hidden = true), 2600);
-}
-
-// A soft light follows the pointer across the cards.
-function wireSpotlight() {
-  if (reduceMotion || !matchMedia("(pointer: fine)").matches) return;
-  for (const el of document.querySelectorAll(".spot")) {
-    el.addEventListener("pointermove", (e) => {
-      const r = el.getBoundingClientRect();
-      el.style.setProperty("--mx", `${e.clientX - r.left}px`);
-      el.style.setProperty("--my", `${e.clientY - r.top}px`);
-    });
-  }
 }
 
 function esc(s) {

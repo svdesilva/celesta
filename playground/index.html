@@ -5,21 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ship gate · celesta</title>
 <meta name="description" content="Should this AI change ship? Paste paired eval scores and get a ship, hold or roll back decision with the bootstrap interval, every check, per-slice results and a decision memo. Runs entirely in your browser.">
-<meta name="theme-color" content="#15120f">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d0c0b">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f2ec">
 <meta name="color-scheme" content="dark light">
 <link rel="canonical" href="https://celesta-studio.netlify.app/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://celesta-studio.netlify.app/">
-<meta property="og:title" content="Should this AI change ship?">
+<meta property="og:title" content="Know when to ship.">
 <meta property="og:description" content="A statistical ship gate for AI agents: paired eval scores in, a ship, hold or roll back decision and memo out. Your data never leaves your browser.">
 <meta name="twitter:card" content="summary">
-<link rel="preload" href="fonts/fraunces-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/geist-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%231a1612%22/%3E%3Cpath d=%22M9 17l5 5 9-11%22 stroke=%22%23ff7a45%22 stroke-width=%223.5%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23161513%22/%3E%3Ctext x=%2232%22 y=%2242%22 text-anchor=%22middle%22 font-family=%22ui-serif,New York,Georgia,serif%22 font-size=%2228%22 font-weight=%22500%22 letter-spacing=%22-1%22 fill=%22%23f5f5f7%22%3ES%3Ctspan font-style=%22italic%22 font-weight=%22400%22 fill=%22%23e2649d%22%3Ed%3C/tspan%3ES%3C/text%3E%3C/svg%3E">
 <script>
   // Apply the saved theme before first paint (dark unless the visitor chose light).
   try { const t = localStorage.getItem("celesta-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
 </script>
+<link rel="stylesheet" href="sds.css">
 <link rel="stylesheet" href="style.css">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"celesta ship gate","applicationCategory":"DeveloperApplication","operatingSystem":"Any (runs in the browser)","offers":{"@type":"Offer","price":"0"},"description":"Statistical ship, hold or roll back decisions for AI agent changes from paired eval scores.","url":"https://celesta-studio.netlify.app/","codeRepository":"https://github.com/svdesilva/celesta"}
@@ -27,29 +27,30 @@
 </head>
 <body data-verdict="pending">
 <a class="skip" href="#result">Skip to the result</a>
-<div class="grain" aria-hidden="true"></div>
-
-<header class="top">
-  <a class="brand" href="https://github.com/svdesilva/celesta"><span class="mark" aria-hidden="true"></span>celesta</a>
-  <span class="crumb">Ship gate</span>
-  <nav class="links" aria-label="celesta">
-    <button type="button" class="link-btn" data-open="how-dialog">How it works</button>
-    <a href="https://svdesilva.github.io/celesta/">Docs</a>
-    <a href="https://github.com/svdesilva/celesta">GitHub</a>
-    <button type="button" class="icon-btn" data-open="keys-dialog" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"><span aria-hidden="true">⌘</span></button>
-    <button type="button" class="theme" id="theme" aria-label="Switch to light mode" title="Light or dark (T)">
-      <span class="sun" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg></span>
-      <span class="moon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/></svg></span>
-    </button>
-  </nav>
+<header class="sds-header">
+  <div class="wrap">
+    <a class="monogram" href="https://sandeshdesilva.com" aria-label="Sandesh de Silva">S<em>d</em>S</a>
+    <span class="slash" aria-hidden="true">/</span>
+    <a class="project" href="https://github.com/svdesilva/celesta">celesta</a>
+    <nav class="sds-nav" aria-label="celesta">
+      <button type="button" class="nav-btn hide-sm" data-open="how-dialog">How it works</button>
+      <a class="hide-sm" href="https://svdesilva.github.io/celesta/">Docs</a>
+      <a href="https://github.com/svdesilva/celesta">GitHub</a>
+      <button type="button" class="theme-toggle hide-sm" data-open="keys-dialog" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"><span aria-hidden="true">?</span></button>
+      <button type="button" class="theme-toggle" id="theme" aria-label="Switch to light mode" title="Light or dark (T)">
+        <span class="sun" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg></span>
+        <span class="moon" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/></svg></span>
+      </button>
+    </nav>
+  </div>
 </header>
 
-<main>
+<main class="wrap">
   <div class="hero">
     <section class="intro">
-      <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Statistical release gate for AI agents</p>
-      <h1>Should this change <em>ship?</em></h1>
-      <p class="lede">Bring eval scores for what is live and for your change, case by case. Get a verdict you can defend: the true change in quality with a 95% interval, every release check, which slices and cases moved, and a memo ready for review. Nothing leaves your browser.</p>
+      <p class="eyebrow">Statistical release gate for AI agents</p>
+      <h1>Know when to <em>ship</em><span class="stop">.</span></h1>
+      <p class="lede">I built celesta to answer one question with statistics instead of a hunch. Bring eval scores for what is live and for your change. Get <strong>ship, hold or roll back</strong>, with the 95% interval, every release check and a memo ready for review. Nothing leaves your browser.</p>
       <div class="cta">
         <button type="button" class="btn primary" data-open="import-dialog">Import your scores <kbd>I</kbd></button>
         <button type="button" class="btn" data-open="how-dialog">How it works</button>
@@ -57,9 +58,9 @@
     </section>
 
     <ol class="steps" aria-label="How it works">
-      <li><span class="n">1</span><span><strong>Bring your scores.</strong> Pick an example, or import a CSV with a score per test case for what is live and for your change. Any column names; you map them.</span></li>
-      <li><span class="n">2</span><span><strong>Read the verdict.</strong> Ship, hold or roll back, why, what would change it, and which slices and cases drove it.</span></li>
-      <li><span class="n">3</span><span><strong>Hand it on.</strong> Copy the memo into your pull request, export JSON for CI, or share a link with the data inside it.</span></li>
+      <li><span class="n" aria-hidden="true">1</span><span><strong>Bring your scores.</strong> Pick an example, or import a CSV with a score per test case for what is live and for your change. Any column names; you map them.</span></li>
+      <li><span class="n" aria-hidden="true">2</span><span><strong>Read the verdict.</strong> Ship, hold or roll back, why, what would change it, and which slices and cases drove it.</span></li>
+      <li><span class="n" aria-hidden="true">3</span><span><strong>Hand it on.</strong> Copy the memo into your pull request, export JSON for CI, or share a link with the data inside it.</span></li>
     </ol>
   </div>
 
@@ -69,7 +70,7 @@
   </nav>
 
   <div class="layout">
-    <section class="result card spot" id="result" aria-live="polite" aria-labelledby="verdict" tabindex="-1">
+    <section class="result glass pad" id="result" aria-live="polite" aria-labelledby="verdict" tabindex="-1">
       <div class="verdict-tile" id="tile">
         <div class="tile-head">
           <p class="kicker">Verdict · <span id="release-name">candidate</span></p>
@@ -131,21 +132,21 @@
         </div>
         <pre class="memo" id="memo" tabindex="0" aria-label="Decision output"></pre>
         <div class="actions">
-          <button type="button" class="btn small" id="copy">Copy <kbd>C</kbd></button>
-          <button type="button" class="btn small" id="download">Download</button>
-          <button type="button" class="btn small" id="share">Copy share link <kbd>S</kbd></button>
+          <button type="button" class="btn sm" id="copy">Copy <kbd>C</kbd></button>
+          <button type="button" class="btn sm" id="download">Download</button>
+          <button type="button" class="btn sm" id="share">Copy share link <kbd>S</kbd></button>
         </div>
       </section>
     </section>
 
-    <aside class="evidence card spot" aria-labelledby="ev-h">
+    <aside class="evidence glass pad" aria-labelledby="ev-h">
       <h2 class="h" id="ev-h">Evidence</h2>
       <p class="data-line" id="data-line"></p>
       <button type="button" class="btn wide" data-open="import-dialog">Import your scores</button>
 
       <div class="th-head">
         <h3 class="h3">Thresholds</h3>
-        <button type="button" class="link" id="reset">Reset</button>
+        <button type="button" class="btn quiet sm" id="reset">Reset</button>
       </div>
       <div class="seg presets" role="group" aria-label="Presets">
         <button type="button" class="seg-btn" data-preset="strict" aria-pressed="false" title="Floor 0.01, pass rate 90%">Strict</button>
@@ -163,11 +164,21 @@
       </form>
     </aside>
   </div>
+  <div class="fineprint">
+    <p>The same gate as the <a href="https://github.com/svdesilva/celesta">celesta</a> Python package (<code>celesta.gates.PromotionGate</code>); CI checks the two agree on every example. Bootstrap intervals use 2,000 resamples, paired by case. <a href="https://svdesilva.github.io/celesta/statistics/">The statistics, in full</a>.</p>
+    <p>Example data is synthetic. Share links carry your data after the <code>#</code>, so it never reaches a server.</p>
+  </div>
 </main>
 
-<footer>
-  <p>The same gate as the <a href="https://github.com/svdesilva/celesta">celesta</a> Python package (<code>celesta.gates.PromotionGate</code>); CI checks the two agree on every example. Bootstrap intervals use 2,000 resamples, paired by case. <a href="https://svdesilva.github.io/celesta/statistics/">The statistics, in full</a>.</p>
-  <p>Example data is synthetic. Share links carry your data after the <code>#</code>, so it never reaches a server.</p>
+<footer class="sds-footer">
+  <div class="wrap">
+    <a class="sig" href="https://sandeshdesilva.com">Sandesh <em>de</em> Silva<span class="stop">.</span></a>
+    <a href="https://github.com/svdesilva/celesta">GitHub</a>
+    <a href="https://svdesilva.github.io/celesta/">Docs</a>
+    <a href="https://velvetrope.netlify.app">velvetrope</a>
+    <a href="https://lapse-demo.netlify.app">lapse</a>
+    <span class="route">VIE → ATL SFO OXF</span>
+  </div>
 </footer>
 
 <!-- Import -->
@@ -182,7 +193,7 @@
       <p class="hint">One row per test case, scores from 0 to 1 (0–100 is detected). <a href="#" id="template">Download a template</a></p>
     </div>
     <label class="field-label" for="csv">Scores</label>
-    <textarea id="csv" spellcheck="false" rows="6" placeholder="case_id,slice,baseline_score,candidate_score&#10;t001,billing,0.82,0.86"></textarea>
+    <textarea class="code" id="csv" spellcheck="false" rows="6" placeholder="case_id,slice,baseline_score,candidate_score&#10;t001,billing,0.82,0.86"></textarea>
 
     <div class="mapping" id="mapping" hidden>
       <p class="field-label">Columns <span class="hint-inline">We guessed; change any that are wrong.</span></p>
@@ -195,7 +206,7 @@
       <summary>Add judge-versus-human scores <span class="hint-inline">optional</span></summary>
       <p class="hint">Human and LLM-judge scores for the same answers: <code>human_score</code>, <code>judge_score</code>, optionally <code>judge_confidence</code>. The gate then checks whether the judge can be trusted.</p>
       <label class="file-link">Choose a file<input type="file" id="cal-file" accept=".csv,text/csv" hidden></label>
-      <textarea id="cal" spellcheck="false" rows="3" aria-label="Judge calibration scores as CSV"></textarea>
+      <textarea class="code" id="cal" spellcheck="false" rows="3" aria-label="Judge calibration scores as CSV"></textarea>
     </details>
 
     <label class="field-label" for="name">Name this change</label>
