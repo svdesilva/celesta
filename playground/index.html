@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ship gate · celesta</title>
 <meta name="description" content="Should this AI change ship? Paste paired eval scores and get a ship, hold or roll back decision with the bootstrap interval, every check, per-slice results and a decision memo. Runs entirely in your browser.">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d0c0b">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f2ec">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#03031a">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f1ee">
 <meta name="color-scheme" content="dark light">
 <link rel="canonical" href="https://celesta-studio.netlify.app/">
 <meta property="og:type" content="website">
@@ -14,7 +14,7 @@
 <meta property="og:title" content="Know when to ship.">
 <meta property="og:description" content="A statistical ship gate for AI agents: paired eval scores in, a ship, hold or roll back decision and memo out. Your data never leaves your browser.">
 <meta name="twitter:card" content="summary">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23161513%22/%3E%3Ctext x=%2232%22 y=%2242%22 text-anchor=%22middle%22 font-family=%22ui-serif,New York,Georgia,serif%22 font-size=%2228%22 font-weight=%22500%22 letter-spacing=%22-1%22 fill=%22%23f5f5f7%22%3ES%3Ctspan font-style=%22italic%22 font-weight=%22400%22 fill=%22%23e2649d%22%3Ed%3C/tspan%3ES%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%230a0a24%22/%3E%3Ctext x=%2232%22 y=%2242%22 text-anchor=%22middle%22 font-family=%22ui-serif,New York,Georgia,serif%22 font-size=%2228%22 font-weight=%22500%22 letter-spacing=%22-1%22 fill=%22%23f5f5f7%22%3ES%3Ctspan font-style=%22italic%22 font-weight=%22400%22 fill=%22%23e0a590%22%3Ed%3C/tspan%3ES%3C/text%3E%3C/svg%3E">
 <script>
   // Apply the saved theme before first paint (dark unless the visitor chose light).
   try { const t = localStorage.getItem("celesta-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
@@ -176,7 +176,7 @@
     <a href="https://github.com/svdesilva/celesta">GitHub</a>
     <a href="https://svdesilva.github.io/celesta/">Docs</a>
     <a href="https://velvetrope-ihnv.netlify.app">velvetrope</a>
-    <a href="https://lapse-m48t.netlify.app">lapse</a>
+    <a href="https://trylapse.netlify.app">lapse</a>
     <span class="route">VIE → ATL SFO OXF</span>
   </div>
 </footer>
@@ -258,5 +258,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script type="module" src="app.js"></script>
+<script src="sds-field.js" defer></script>
 </body>
 </html>
