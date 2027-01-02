@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Bootstrap intervals on the calibration report: `JudgeCalibrator(n_bootstrap=N)` (plus
+  `bootstrap_alpha` and `seed`) resamples the pairs and fills `CalibrationReport.intervals`
+  with a `MetricInterval` (exported from `celesta`) for Cohen's kappa, ECE, and the false-pass
+  and false-fail rates; `report.interval(name)` looks one up. When a trust metric's interval
+  contains its threshold the report warns that the verdict is not settled.
+  `celesta calibrate --bootstrap N` prints the intervals. `is_trustworthy` is unchanged.
 - `equivalence` gate check: set `GateThresholds(equivalence_margin=...)` (also a `celesta.yml`
   key) for changes that should be quality-neutral, such as a cheaper model or a prompt
   refactor. `equivalence_test` runs two one-sided tests (TOST) on the same paired bootstrap

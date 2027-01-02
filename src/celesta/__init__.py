@@ -20,6 +20,7 @@ from celesta.calibration import (
     CalibrationPair,
     CalibrationReport,
     JudgeCalibrator,
+    MetricInterval,
     ReliabilityBin,
     SliceCalibration,
 )
@@ -97,6 +98,7 @@ __all__ = [
     "JudgeVerdict",
     "LLMJudgeScorer",
     "LoopFinding",
+    "MetricInterval",
     "MockJudgeBackend",
     "ModelCandidate",
     "OpenAIJudgeBackend",

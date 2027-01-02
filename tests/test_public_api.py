@@ -33,6 +33,7 @@ FROZEN_API: dict[str, tuple[str, ...]] = {
         "CalibrationPair",
         "CalibrationReport",
         "JudgeCalibrator",
+        "MetricInterval",
         "ReliabilityBin",
         "SliceCalibration",
     ),
