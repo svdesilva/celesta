@@ -331,6 +331,8 @@ def rater_agreement(
         min_alpha=min_alpha,
         reliable=alpha_nominal >= min_alpha,
     )
+
+
 _INTERVAL_METRICS = ("cohens_kappa", "ece", "false_pass_rate", "false_fail_rate")
 
 
