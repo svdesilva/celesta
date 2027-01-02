@@ -48,6 +48,8 @@ FROZEN_API: dict[str, tuple[str, ...]] = {
         "GateThresholds",
         "ModelCandidate",
         "ParetoPoint",
+        "PowerCurve",
+        "PowerPoint",
         "PromotionGate",
         "SPRTResult",
         "SPRTStatus",

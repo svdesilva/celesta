@@ -151,6 +151,82 @@
       "title": "GateCheck",
       "type": "object"
     },
+    "PowerCurve": {
+      "description": "How the non-regression check's sensitivity scales with the size of the eval set.\n\nFor each ``sample_size``, ``detectable_margin`` is the smallest regression the check\ndetects with ``target_power``, and ``power`` is the probability that an equally good\ncandidate passes the check against ``margin`` (the configured ``max_regression``).",
+      "properties": {
+        "delta_std": {
+          "title": "Delta Std",
+          "type": "number"
+        },
+        "margin": {
+          "title": "Margin",
+          "type": "number"
+        },
+        "alpha": {
+          "title": "Alpha",
+          "type": "number"
+        },
+        "target_power": {
+          "title": "Target Power",
+          "type": "number"
+        },
+        "required_sample_size": {
+          "title": "Required Sample Size",
+          "type": "integer"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/PowerPoint"
+          },
+          "title": "Points",
+          "type": "array"
+        }
+      },
+      "required": [
+        "delta_std",
+        "margin",
+        "alpha",
+        "target_power",
+        "required_sample_size",
+        "points"
+      ],
+      "title": "PowerCurve",
+      "type": "object"
+    },
+    "PowerPoint": {
+      "description": "One sample size on a `PowerCurve`.",
+      "properties": {
+        "sample_size": {
+          "title": "Sample Size",
+          "type": "integer"
+        },
+        "detectable_margin": {
+          "title": "Detectable Margin",
+          "type": "number"
+        },
+        "power": {
+          "title": "Power",
+          "type": "number"
+        },
+        "current": {
+          "default": false,
+          "title": "Current",
+          "type": "boolean"
+        },
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "sample_size",
+        "detectable_margin",
+        "power"
+      ],
+      "title": "PowerPoint",
+      "type": "object"
+    },
     "SegmentResult": {
       "description": "Candidate-vs-baseline comparison within one segment of the eval set.",
       "properties": {
@@ -333,6 +409,17 @@
       ],
       "default": null,
       "title": "Required Sample Size"
+    },
+    "power_curve": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PowerCurve"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "segments": {
       "items": {
