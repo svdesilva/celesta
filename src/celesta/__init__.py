@@ -65,12 +65,17 @@ from celesta.rubrics import (
 )
 from celesta.traces import (
     LoopFinding,
+    MetricDelta,
     Span,
     SpanKind,
     SpanStatus,
+    ToolCallDelta,
     TraceDiagnostics,
+    TraceDiff,
     TraceGraph,
+    TraceSetSummary,
     cluster_traces,
+    diff_traces,
 )
 
 __version__ = "0.4.0"
@@ -98,6 +103,7 @@ __all__ = [
     "JudgeVerdict",
     "LLMJudgeScorer",
     "LoopFinding",
+    "MetricDelta",
     "MetricInterval",
     "MockJudgeBackend",
     "ModelCandidate",
@@ -118,13 +124,17 @@ __all__ = [
     "Span",
     "SpanKind",
     "SpanStatus",
+    "ToolCallDelta",
     "ToolRule",
     "TraceDiagnostics",
+    "TraceDiff",
     "TraceGraph",
+    "TraceSetSummary",
     "Verdict",
     "__version__",
     "bootstrap_compare",
     "cluster_traces",
+    "diff_traces",
     "equivalence_test",
     "load_langfuse",
     "load_langfuse_scores",

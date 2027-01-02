@@ -4,20 +4,41 @@ Installing celesta puts a `celesta` command on your path:
 
 ```bash
 celesta trace path/to/traces.jsonl               # trace diagnostics table
+celesta trace v1.jsonl --diff v2.jsonl           # what changed between two trace sets
 celesta policy policy.yaml path/to/traces.jsonl  # audit traces against a PolicySet
 celesta calibrate pairs.json --threshold 0.75    # judge-vs-human calibration
 celesta gate celesta.yml baseline.jsonl candidate.jsonl  # SHIP / HOLD / ROLLBACK
 celesta studio                                   # local web app (studio extra)
 ```
 
+## `celesta trace --diff`
+
+Compares two span JSONL files, treating the first as the baseline and the second as the
+candidate, with [`diff_traces`](api/traces.md#comparing-two-trace-sets). The metrics are
+per-trace averages (and a p95 for the critical path) so sets of different sizes compare
+like for like, and tool calls are listed per tool name.
+
+```bash
+celesta trace traces/v1.jsonl --diff traces/v2.jsonl                   # tables on stdout
+celesta trace traces/v1.jsonl --diff traces/v2.jsonl --markdown diff.md --json diff.json
+```
+
+| Option | Effect |
+|---|---|
+| `--diff CANDIDATE` | Second span JSONL file; `JSONL_PATH` is the baseline. |
+| `--markdown PATH` | Write the diff as Markdown to `PATH` (`-` for stdout). |
+| `--json PATH` | Write the `TraceDiff` as JSON to `PATH` (`-` for stdout). |
+
+With neither `--markdown` nor `--json`, the diff is printed as tables. The set names in the
+output are the file names without their extension. Exit code `2` means a file could not be
+read or parsed; the diff itself does not fail the command, since it describes a change
+rather than judging it.
 ## `celesta calibrate`
 
 Runs [`JudgeCalibrator`](api/calibration.md) on a JSON list of `CalibrationPair` objects
 and prints the verdict, kappa, Spearman rho, ECE and the false-pass rate. Exit code `0`
 when the judge is trustworthy, `1` otherwise.
 
-| Option | Effect |
-|---|---|
 | `--threshold T` | Binary pass threshold for kappa and the error rates (default `0.75`). |
 | `--bootstrap N` | Resample the pairs `N` times and print 95% bootstrap intervals for kappa, ECE and the error rates; warns when a trust metric's interval contains its threshold. |
 
