@@ -72,6 +72,32 @@ severe and a failed gate becomes `ROLLBACK` rather than `HOLD`.
 $-\delta$, i.e. $\frac{1}{R}\sum_r \mathbf{1}[\hat\Delta^{*}_r < -\delta]$. It is a bootstrap
 tail estimate, useful for ranking how close a call was, not an exact p-value.
 
+### Equivalence (TOST)
+
+A change that should be quality-neutral (a cheaper model, a prompt refactor) makes a
+two-sided claim: $|\Delta| < \delta_e$ for an equivalence margin $\delta_e$
+(`GateThresholds.equivalence_margin`). `equivalence_test` runs Schuirmann's two one-sided
+tests on the same resamples, $H_{01}: \Delta \le -\delta_e$ and $H_{02}: \Delta \ge +\delta_e$,
+each at level $\alpha$, with bootstrap tail p-values
+
+$$
+p_{\text{lower}} = \frac{1}{R}\sum_r \mathbf{1}[\hat\Delta^{*}_r \le -\delta_e], \qquad
+p_{\text{upper}} = \frac{1}{R}\sum_r \mathbf{1}[\hat\Delta^{*}_r \ge +\delta_e], \qquad
+p_{\text{TOST}} = \max(p_{\text{lower}}, p_{\text{upper}}).
+$$
+
+Rejecting both is the same as the $(1 - 2\alpha)$ percentile interval lying inside
+$(-\delta_e, +\delta_e)$, so the `equivalence` check passes when
+
+$$
+-\delta_e < q_{\alpha}\big(\hat\Delta^{*}\big) \quad\text{and}\quad q_{1-\alpha}\big(\hat\Delta^{*}\big) < \delta_e ,
+$$
+
+a 90% interval at the default $\alpha = 0.05$. The interval is narrower than the 95%
+non-inferiority interval because each one-sided test spends the full $\alpha$ on its own
+tail. Equivalence is never shown by a lack of evidence: a wide interval from a small eval set
+fails the check, and so does an improvement larger than the margin.
+
 ```python
 import numpy as np
 

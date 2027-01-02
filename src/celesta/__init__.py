@@ -26,6 +26,7 @@ from celesta.calibration import (
 )
 from celesta.gates import (
     BootstrapResult,
+    EquivalenceResult,
     GateCheck,
     GateConfig,
     GateDecision,
@@ -39,6 +40,7 @@ from celesta.gates import (
     SPRTTest,
     Verdict,
     bootstrap_compare,
+    equivalence_test,
     pareto_frontier,
 )
 from celesta.langfuse import load_langfuse
@@ -83,6 +85,7 @@ __all__ = [
     "CriterionResult",
     "CriterionScorer",
     "DecisionAction",
+    "EquivalenceResult",
     "EvalResult",
     "EvalSample",
     "GateCheck",
@@ -122,6 +125,7 @@ __all__ = [
     "__version__",
     "bootstrap_compare",
     "cluster_traces",
+    "equivalence_test",
     "load_langfuse",
     "load_otel_genai",
     "pareto_frontier",

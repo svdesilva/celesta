@@ -39,6 +39,7 @@ FROZEN_API: dict[str, tuple[str, ...]] = {
     ),
     "gates": (
         "BootstrapResult",
+        "EquivalenceResult",
         "GateCheck",
         "GateConfig",
         "GateDecision",
@@ -52,6 +53,7 @@ FROZEN_API: dict[str, tuple[str, ...]] = {
         "SegmentResult",
         "Verdict",
         "bootstrap_compare",
+        "equivalence_test",
         "pareto_frontier",
     ),
     "langfuse": ("load_langfuse",),
