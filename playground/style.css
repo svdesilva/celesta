@@ -1,45 +1,50 @@
 /* celesta ship gate, built on sds.css. Ink, grey and one magenta.
    Colour carries meaning in one place only: ship is --good, hold is --warn, roll back is --bad. */
-/* Site hue: violet. Every SdS site shares sds.css; each one floods its background
-   gradient, paper, glass, accent and field of light with a hue of its own (plus a
-   neighbouring hue for depth), so the sites stand apart at a glance. */
+/* Site hue: electric cyan. Every SdS site shares sds.css; each one floods its background
+   gradient, paper, glass, accent and field of light with a bold hue of its own (plus a
+   neighbouring hue for depth), so the sites stand apart at a glance. Accent and grey text
+   are derived from the hue and keep 4.5:1 contrast where text sits; body ink keeps
+   5.2:1 even at the brightest corner. */
 :root {
-  --paper: #181533;
-  --paper-2: #221f40;
-  --rule: #3a355d;
-  --muted: #c5c4d9;
-  --accent: #d2bdff;
-  --accent-soft: rgba(210, 189, 255, 0.16);
-  --focus: rgba(210, 189, 255, 0.6);
-  --halo-1: rgba(196, 168, 255, 0.36);
-  --halo-2: rgba(168, 184, 255, 0.24);
-  --halo-3: rgba(196, 168, 255, 0.16);
-  --glass-bg: linear-gradient(180deg, rgba(220, 203, 255, 0.09), rgba(196, 168, 255, 0.04));
-  --glass-border: rgba(223, 207, 255, 0.16);
-  --field-base: 230,218,255;
-  --field-rose: 196,168,255;
+  --paper: #062d43;
+  --paper-2: #0c3a53;
+  --rule: #19536e;
+  --muted: #a8c0d1;
+  --faint: #9eb0c0;
+  --accent: #12d4e8;
+  --accent-soft: rgba(18, 212, 232, 0.2);
+  --focus: rgba(18, 212, 232, 0.7);
+  --halo-1: rgba(18, 212, 232, 0.4);
+  --halo-2: rgba(18, 232, 152, 0.42);
+  --halo-3: rgba(18, 212, 232, 0.32);
+  --glass-bg: linear-gradient(180deg, rgba(113, 229, 241, 0.11), rgba(18, 212, 232, 0.05));
+  --glass-border: rgba(125, 231, 242, 0.2);
+  --field-base: 136,234,244;
+  --field-rose: 18,212,232;
 }
 :root[data-theme="light"] {
-  --paper: #e5dfeb;
-  --paper-2: #f4f1f5;
-  --muted: #4f4b5b;
-  --accent: #5734aa;
-  --accent-soft: rgba(87, 52, 170, 0.12);
-  --focus: rgba(87, 52, 170, 0.5);
-  --halo-1: rgba(106, 63, 207, 0.24);
-  --halo-2: rgba(63, 92, 207, 0.16);
-  --halo-3: rgba(106, 63, 207, 0.1);
-  --field-base: 58,37,122;
-  --field-rose: 106,63,207;
+  --paper: #b8e4e6;
+  --paper-2: #dff3f2;
+  --muted: #45585d;
+  --faint: #516469;
+  --accent: #085f68;
+  --accent-soft: rgba(16, 191, 209, 0.16);
+  --focus: rgba(8, 95, 104, 0.6);
+  --halo-1: rgba(16, 191, 209, 0.5);
+  --halo-2: rgba(16, 209, 137, 0.34);
+  --halo-3: rgba(16, 191, 209, 0.24);
+  --glass-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.52));
+  --field-base: 14,110,131;
+  --field-rose: 16,191,209;
 }
 /* The light behind the glass fills the whole viewport, not just the top. */
 body::before {
   inset: 0;
   height: auto;
   background:
-    radial-gradient(75% 60% at 88% -5%, var(--halo-1), transparent 72%),
-    radial-gradient(60% 55% at -5% 35%, var(--halo-2), transparent 70%),
-    radial-gradient(80% 60% at 60% 110%, var(--halo-3), transparent 72%);
+    radial-gradient(80% 65% at 88% -5%, var(--halo-1), transparent 72%),
+    radial-gradient(65% 60% at -5% 40%, var(--halo-2), transparent 70%),
+    radial-gradient(90% 65% at 60% 110%, var(--halo-3), transparent 72%);
 }
 
 :root { --ship: var(--good); --hold: var(--warn); --rollback: var(--bad); --scrim: rgba(0, 0, 0, 0.6); }
