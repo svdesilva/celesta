@@ -34,6 +34,8 @@ minor release:
 
 - `celesta.otel.otel_span_to_span` and `celesta.langfuse.langfuse_observation_to_span`:
   single-span converters used by the importers.
+- `celesta.gates.format_config_errors`: turns a `GateConfig` validation error into the
+  one-line-per-problem messages that `celesta gate` prints.
 - `celesta.cli`: the command-line interface is versioned by its documented commands and
   flags, not as a Python API.
 

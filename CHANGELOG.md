@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `celesta gate CONFIG --explain`: validates a gate config without result files and prints
+  every key with its effective value, whether it came from the file or is a default, and
+  its meaning, plus each gate check with its severity and when it runs. Exit 0 when valid,
+  2 when not.
+
+### Changed
+- `celesta gate` reports an invalid config one problem per line, naming the key by its
+  dotted path, what was expected and what was given; an unknown key gets the closest valid
+  name or a pointer to the right level (`format_config_errors` in `celesta.gates`,
+  provisional).
 - `diff_traces` (exported from `celesta`, with `TraceDiff`, `TraceSetSummary`, `MetricDelta`
   and `ToolCallDelta`): compares a baseline and a candidate set of `TraceGraph`s on spans,
   critical-path latency (mean and p95), cost, tokens, loops, errors and tool calls per
@@ -39,7 +49,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   much as a loss does. New `EquivalenceResult` (exported from `celesta`),
   `GateDecision.equivalence`, and a TOST interval row in the memo.
 
-### Changed
 - Site: a bold electric-cyan hue of its own for the page, glass, accent and the field of light, so it stands apart from the other SdS sites. The shared `sds-field.js` now takes its colours from `--field-base` and `--field-rose`.
 
 ## [0.4.0] - 2026-12-24
