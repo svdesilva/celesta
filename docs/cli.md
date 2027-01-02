@@ -33,6 +33,14 @@ With neither `--markdown` nor `--json`, the diff is printed as tables. The set n
 output are the file names without their extension. Exit code `2` means a file could not be
 read or parsed; the diff itself does not fail the command, since it describes a change
 rather than judging it.
+## `celesta calibrate`
+
+Runs [`JudgeCalibrator`](api/calibration.md) on a JSON list of `CalibrationPair` objects
+and prints the verdict, kappa, Spearman rho, ECE and the false-pass rate. Exit code `0`
+when the judge is trustworthy, `1` otherwise.
+
+| `--threshold T` | Binary pass threshold for kappa and the error rates (default `0.75`). |
+| `--bootstrap N` | Resample the pairs `N` times and print 95% bootstrap intervals for kappa, ECE and the error rates; warns when a trust metric's interval contains its threshold. |
 
 ## `celesta gate`
 
@@ -54,6 +62,25 @@ celesta gate examples/gate/celesta.yml \
 
 With neither `--markdown` nor `--json`, the memo goes to stdout. A one-line verdict summary
 always goes to stderr, so `--json -` gives clean JSON to pipe into other tools.
+
+### Decision JSON
+
+`--json` writes the `GateDecision` model: the verdict, every check with its `passed`,
+`severity` and `detail`, the bootstrap interval, pass and veto rates, segments and the
+rollback triggers. Its JSON Schema is published at
+[`schemas/celesta-gate-decision.schema.json`](schemas/celesta-gate-decision.schema.json)
+(draft 2020-12) for dashboards, release bots and anything else that reads the file; the
+GitHub Action's `json-path` output points at the same document. The schema is generated
+from the model and a test fails if it drifts; after changing `GateDecision` or a model it
+holds, regenerate it with:
+
+```bash
+python -c "import json; from celesta import GateDecision; print(json.dumps(GateDecision.model_json_schema(), indent=2))" \
+  > docs/schemas/celesta-gate-decision.schema.json
+```
+
+Before 1.0 a release may add optional fields to the decision (see the
+[public API page](public-api.md)); readers should ignore keys they do not know.
 
 **Exit codes:** `0` for `SHIP`, `1` for `HOLD` or `ROLLBACK`, `2` for invalid input (a
 missing file, an unknown config key, a malformed record). A CI step can fail on anything

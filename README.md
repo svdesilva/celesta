@@ -43,6 +43,8 @@ pip install "celesta @ git+https://github.com/svdesilva/celesta@v0.4.0"
 
 Already have agent traces? Load an OpenTelemetry GenAI or Langfuse export with
 `celesta.otel.load_otel_genai` or `celesta.langfuse.load_langfuse` and run the same diagnostics on them.
+Langfuse scores (a human annotation and a judge eval on the same traces) become calibration pairs
+with `celesta.langfuse.load_langfuse_scores`.
 
 ```python
 from celesta import (
