@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import difflib
 import math
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -10,7 +11,7 @@ from typing import Any, Literal
 
 import numpy as np
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from celesta.calibration import CalibrationReport
 from celesta.policies import PolicyReport
@@ -25,6 +26,8 @@ __all__ = [
     "GateThresholds",
     "ModelCandidate",
     "ParetoPoint",
+    "PowerCurve",
+    "PowerPoint",
     "PromotionGate",
     "SPRTResult",
     "SPRTStatus",
@@ -33,6 +36,7 @@ __all__ = [
     "Verdict",
     "bootstrap_compare",
     "equivalence_test",
+    "format_config_errors",
     "pareto_frontier",
 ]
 
@@ -421,6 +425,123 @@ class GateConfig(BaseModel):
         return cls.model_validate({} if raw is None else raw)
 
 
+class PowerPoint(BaseModel):
+    """One sample size on a `PowerCurve`."""
+
+    sample_size: int
+    detectable_margin: float
+    power: float
+    current: bool = False
+    required: bool = False
+
+
+class PowerCurve(BaseModel):
+    """How the non-regression check's sensitivity scales with the size of the eval set.
+
+    For each ``sample_size``, ``detectable_margin`` is the smallest regression the check
+    detects with ``target_power``, and ``power`` is the probability that an equally good
+    candidate passes the check against ``margin`` (the configured ``max_regression``).
+    """
+
+    delta_std: float
+    margin: float
+    alpha: float
+    target_power: float
+    required_sample_size: int
+    points: list[PowerPoint]
+
+    def to_markdown(self) -> str:
+        """Render the curve as a Markdown table, marking the current and required sizes."""
+        lines = [
+            f"Per-sample delta sd `{self.delta_std:.3f}`, margin `{self.margin:.3f}`, "
+            f"alpha `{self.alpha:.2f}`, target power `{self.target_power:.0%}`.",
+            "",
+            f"| Samples | Detectable margin | Power vs `{self.margin:.3f}` |",
+            "|---:|---:|---:|",
+        ]
+        for point in self.points:
+            notes = [
+                n for n, flag in (("this run", point.current), ("needed", point.required)) if flag
+            ]
+            label = f"{point.sample_size}" + (f" ({', '.join(notes)})" if notes else "")
+            lines.append(f"| {label} | `{point.detectable_margin:.3f}` | `{point.power:.0%}` |")
+        return "\n".join(lines) + "\n"
+
+
+def _fields_at(model: type[BaseModel], path: Sequence[str]) -> type[BaseModel] | None:
+    """The nested model reached by following ``path`` through ``model``'s fields, if any."""
+    current: type[BaseModel] | None = model
+    for step in path:
+        if current is None or step not in current.model_fields:
+            return None
+        annotation = current.model_fields[step].annotation
+        current = (
+            annotation
+            if isinstance(annotation, type) and issubclass(annotation, BaseModel)
+            else None
+        )
+    return current
+
+
+_BOUNDS = {
+    "greater_than_equal": (">=", "ge"),
+    "greater_than": (">", "gt"),
+    "less_than_equal": ("<=", "le"),
+    "less_than": ("<", "lt"),
+}
+_EXPECTED = {
+    "float": "a number",
+    "int": "an integer",
+    "bool": "true or false",
+    "string": "a string",
+}
+
+
+def format_config_errors(exc: ValidationError) -> list[str]:
+    """One line per problem in a gate config, for people rather than for pydantic.
+
+    Each line names the key by its dotted path and says what was expected, for example
+    ``thresholds.min_pass_rat: unknown key (did you mean 'min_pass_rate'?)`` or
+    ``thresholds.max_regression: must be >= 0 (got -0.02)``. Keys given at the wrong level
+    are pointed to the right one.
+    """
+    lines: list[str] = []
+    for err in exc.errors():
+        loc = tuple(str(part) for part in err["loc"])
+        path = ".".join(loc) or "top level"
+        kind = str(err["type"])
+        given = err.get("input")
+        if kind == "extra_forbidden":
+            key = loc[-1]
+            model = _fields_at(GateConfig, loc[:-1])
+            names = sorted(model.model_fields) if model is not None else []
+            close = difflib.get_close_matches(key, names, n=1, cutoff=0.6)
+            if close:
+                hint = f"did you mean {close[0]!r}?"
+            elif model is GateConfig and key in GateThresholds.model_fields:
+                hint = "it belongs under 'thresholds'"
+            elif model is GateThresholds and key in GateConfig.model_fields:
+                hint = "it is a top-level key, not a threshold"
+            else:
+                hint = f"valid keys: {', '.join(names)}" if names else "no keys are accepted here"
+            lines.append(f"{path}: unknown key ({hint})")
+        elif kind == "model_type":
+            lines.append(
+                f"{path}: must be a mapping of keys to values (got {type(given).__name__})"
+            )
+        elif kind in _BOUNDS:
+            op, ctx_key = _BOUNDS[kind]
+            bound = err.get("ctx", {}).get(ctx_key)
+            lines.append(f"{path}: must be {op} {bound:g} (got {given!r})")
+        elif kind == "string_too_short":
+            lines.append(f"{path}: must not be empty")
+        elif kind.split("_")[0] in _EXPECTED:
+            lines.append(f"{path}: must be {_EXPECTED[kind.split('_')[0]]} (got {given!r})")
+        else:
+            lines.append(f"{path}: {err['msg']} (got {given!r})")
+    return lines
+
+
 class SegmentResult(BaseModel):
     """Candidate-vs-baseline comparison within one segment of the eval set."""
 
@@ -437,7 +558,17 @@ class SegmentResult(BaseModel):
 
 
 class GateDecision(BaseModel):
-    """Complete release recommendation and evidence packet."""
+    """Complete release recommendation and evidence packet.
+
+    This is what ``celesta gate --json`` and the GitHub Action's ``json-path`` output write.
+    Its JSON Schema is published at ``docs/schemas/celesta-gate-decision.schema.json`` for
+    downstream tooling; a test keeps the file in sync with the model.
+    """
+
+    model_config = ConfigDict(
+        title="celesta gate decision",
+        json_schema_extra={"$schema": "https://json-schema.org/draft/2020-12/schema"},
+    )
 
     release_name: str
     verdict: Verdict
@@ -449,6 +580,7 @@ class GateDecision(BaseModel):
     judge_corrected_pass_rate: float | None = None
     sample_count: int | None = None
     required_sample_size: int | None = None
+    power_curve: PowerCurve | None = None
     segments: list[SegmentResult] = Field(default_factory=list)
     rollback_triggers: list[str] = Field(default_factory=list)
 
@@ -519,6 +651,9 @@ class GateDecision(BaseModel):
                     f"{ci_level:.1%} `[{seg.ci_low:+.4f}, {seg.ci_high:+.4f}]` | {status} |"
                 )
 
+        if self.power_curve is not None:
+            lines.extend(["", "## Power Curve", "", self.power_curve.to_markdown().rstrip("\n")])
+
         if self.rollback_triggers:
             lines.extend(["", "## Rollback Posture & Triggers", ""])
             for trig in self.rollback_triggers:
@@ -557,6 +692,61 @@ class PromotionGate:
         normal = NormalDist()
         z = normal.inv_cdf(1.0 - alpha / 2.0) + normal.inv_cdf(power)
         return max(2, math.ceil((z * delta_std / margin) ** 2))
+
+    @classmethod
+    def power_curve(
+        cls,
+        delta_std: float,
+        margin: float,
+        *,
+        alpha: float = 0.05,
+        power: float = 0.8,
+        sample_sizes: Sequence[int] | None = None,
+        current_sample_size: int | None = None,
+    ) -> PowerCurve:
+        """Detectable margin and achieved power of the non-regression check by sample size.
+
+        Uses the same normal approximation as ``required_sample_size``. At ``n`` samples the
+        smallest margin detected with probability ``power`` is
+        ``(z(1 - alpha/2) + z(power)) * delta_std / sqrt(n)``, and an equally good candidate
+        passes the check against ``margin`` with probability
+        ``Phi(margin * sqrt(n) / delta_std - z(1 - alpha/2))``. ``sample_sizes`` defaults to
+        25, 50, ..., 3200; the required size and ``current_sample_size`` are always included.
+        """
+        required = cls.required_sample_size(delta_std, margin, alpha=alpha, power=power)
+        normal = NormalDist()
+        z_alpha = normal.inv_cdf(1.0 - alpha / 2.0)
+        z_total = z_alpha + normal.inv_cdf(power)
+        sizes = set(sample_sizes if sample_sizes is not None else (25 * 2**k for k in range(8)))
+        sizes.add(required)
+        if current_sample_size is not None:
+            sizes.add(current_sample_size)
+        if any(n < 2 for n in sizes):
+            raise ValueError("Every sample size must be >= 2.")
+        points: list[PowerPoint] = []
+        for n in sorted(sizes):
+            if delta_std <= 0.0:
+                detectable, achieved = 0.0, 1.0
+            else:
+                detectable = z_total * delta_std / math.sqrt(n)
+                achieved = normal.cdf(margin * math.sqrt(n) / delta_std - z_alpha)
+            points.append(
+                PowerPoint(
+                    sample_size=n,
+                    detectable_margin=round(detectable, 6),
+                    power=round(achieved, 6),
+                    current=n == current_sample_size,
+                    required=n == required,
+                )
+            )
+        return PowerCurve(
+            delta_std=round(delta_std, 6),
+            margin=margin,
+            alpha=alpha,
+            target_power=power,
+            required_sample_size=required,
+            points=points,
+        )
 
     def _compare_segments(
         self,
@@ -722,6 +912,7 @@ class PromotionGate:
         # 2b. Is the eval set large enough to detect a max_regression-sized drop?
         sample_count: int | None = None
         required_n: int | None = None
+        curve: PowerCurve | None = None
         if t.min_power is not None and t.max_regression > 0.0:
             base_arr = np.asarray(base_scores, dtype=float)
             cand_arr = np.asarray(cand_scores, dtype=float)
@@ -736,8 +927,14 @@ class PromotionGate:
             required_n = self.required_sample_size(
                 delta_std, t.max_regression, alpha=boot.alpha, power=t.min_power
             )
-            z = NormalDist().inv_cdf(1.0 - boot.alpha / 2.0) + NormalDist().inv_cdf(t.min_power)
-            detectable = z * delta_std / math.sqrt(sample_count)
+            curve = self.power_curve(
+                delta_std,
+                t.max_regression,
+                alpha=boot.alpha,
+                power=t.min_power,
+                current_sample_size=sample_count,
+            )
+            here = next(p for p in curve.points if p.current)
             checks.append(
                 GateCheck(
                     name="sample_size",
@@ -747,7 +944,8 @@ class PromotionGate:
                         f"{sample_count} {'paired ' if boot.paired else ''}samples; "
                         f"{required_n} needed for {t.min_power:.0%} power against a "
                         f"{t.max_regression:.3f} regression (delta sd={delta_std:.3f}). "
-                        f"Smallest margin this set supports: {detectable:.3f}."
+                        f"Power at this size: {here.power:.0%}; smallest margin this set "
+                        f"supports: {here.detectable_margin:.3f}."
                     ),
                 )
             )
@@ -873,6 +1071,7 @@ class PromotionGate:
             judge_corrected_pass_rate=corrected,
             sample_count=sample_count,
             required_sample_size=required_n,
+            power_curve=curve,
             segments=segment_results,
             rollback_triggers=rollback_triggers,
         )

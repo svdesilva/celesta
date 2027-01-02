@@ -44,6 +44,9 @@ thresholds:
 | `min_segment_size` | integer ≥ 2 | `20` | Segments with fewer paired samples are listed, not judged. |
 | `correct_pass_rate_for_judge` | boolean | `false` | `rubric_pass_rate` uses the judge-corrected pass rate when `--calibration` is given. |
 
+`celesta gate celesta.yml --explain` prints this table for your file, with the effective
+value of every key and which checks it turns on; an invalid file is reported one problem
+per line with the closest valid key name (see the [command-line page](cli.md#checking-a-config)).
 How each check decides, and how the verdict follows from the checks, is in the
 [gate checks table](api/gates.md#gate-checks). The statistics behind
 `max_regression` are on the [statistics page](statistics.md).
@@ -55,6 +58,10 @@ The schema is published as JSON Schema at
 YAML language server (VS Code with the Red Hat YAML extension, Neovim, JetBrains IDEs) pick it up
 from the `# yaml-language-server: $schema=...` comment above, which gives completion, hover
 docs and inline errors for typos and out-of-range values.
+
+The decision that `celesta gate --json` writes has its own schema,
+[`schemas/celesta-gate-decision.schema.json`](schemas/celesta-gate-decision.schema.json),
+described on the [command-line page](cli.md#decision-json).
 
 The file is generated from the model and a test fails if it drifts. After changing
 `GateConfig` or `GateThresholds`, regenerate it with:
