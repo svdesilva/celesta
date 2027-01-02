@@ -54,6 +54,70 @@
       "title": "BootstrapResult",
       "type": "object"
     },
+    "EquivalenceResult": {
+      "description": "Two one-sided tests (TOST) that candidate and baseline quality differ by less than a margin.",
+      "properties": {
+        "margin": {
+          "title": "Margin",
+          "type": "number"
+        },
+        "alpha": {
+          "title": "Alpha",
+          "type": "number"
+        },
+        "mean_delta": {
+          "title": "Mean Delta",
+          "type": "number"
+        },
+        "ci_low": {
+          "title": "Ci Low",
+          "type": "number"
+        },
+        "ci_high": {
+          "title": "Ci High",
+          "type": "number"
+        },
+        "p_value_lower": {
+          "title": "P Value Lower",
+          "type": "number"
+        },
+        "p_value_upper": {
+          "title": "P Value Upper",
+          "type": "number"
+        },
+        "p_value": {
+          "title": "P Value",
+          "type": "number"
+        },
+        "equivalent": {
+          "title": "Equivalent",
+          "type": "boolean"
+        },
+        "n_resamples": {
+          "title": "N Resamples",
+          "type": "integer"
+        },
+        "paired": {
+          "title": "Paired",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "margin",
+        "alpha",
+        "mean_delta",
+        "ci_low",
+        "ci_high",
+        "p_value_lower",
+        "p_value_upper",
+        "p_value",
+        "equivalent",
+        "n_resamples",
+        "paired"
+      ],
+      "title": "EquivalenceResult",
+      "type": "object"
+    },
     "GateCheck": {
       "description": "Individual check outcome inside a PromotionGate decision.",
       "properties": {
@@ -214,6 +278,17 @@
     },
     "bootstrap": {
       "$ref": "#/$defs/BootstrapResult"
+    },
+    "equivalence": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EquivalenceResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "candidate_pass_rate": {
       "title": "Candidate Pass Rate",
