@@ -18,6 +18,7 @@ from celesta.rubrics import EvalResult
 
 __all__ = [
     "BootstrapResult",
+    "EquivalenceResult",
     "GateCheck",
     "GateConfig",
     "GateDecision",
@@ -31,6 +32,7 @@ __all__ = [
     "SegmentResult",
     "Verdict",
     "bootstrap_compare",
+    "equivalence_test",
     "pareto_frontier",
 ]
 
@@ -52,21 +54,16 @@ class BootstrapResult(BaseModel):
     p_value_non_inferior: float
 
 
-def bootstrap_compare(
+def _bootstrap_deltas(
     baseline_scores: Sequence[float],
     candidate_scores: Sequence[float],
     *,
-    n_resamples: int = 2000,
-    alpha: float = 0.05,
-    margin: float = 0.0,
-    seed: int = 42,
-) -> BootstrapResult:
-    """Compute paired (when lengths match) or unpaired bootstrap CI for candidate - baseline."""
+    n_resamples: int,
+    seed: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, bool]:
+    """Resampled means of candidate - baseline: paired when the lengths match, else unpaired."""
     if not baseline_scores or not candidate_scores:
         raise ValueError("Both baseline_scores and candidate_scores must be non-empty.")
-    if not (0.0 < alpha < 1.0):
-        raise ValueError("alpha must be strictly between 0 and 1.")
-
     base = np.asarray(baseline_scores, dtype=float)
     cand = np.asarray(candidate_scores, dtype=float)
     rng = np.random.default_rng(seed)
@@ -80,6 +77,24 @@ def bootstrap_compare(
         b_idx = rng.integers(0, len(base), size=(n_resamples, len(base)))
         c_idx = rng.integers(0, len(cand), size=(n_resamples, len(cand)))
         boot_deltas = cand[c_idx].mean(axis=1) - base[b_idx].mean(axis=1)
+    return base, cand, boot_deltas, paired
+
+
+def bootstrap_compare(
+    baseline_scores: Sequence[float],
+    candidate_scores: Sequence[float],
+    *,
+    n_resamples: int = 2000,
+    alpha: float = 0.05,
+    margin: float = 0.0,
+    seed: int = 42,
+) -> BootstrapResult:
+    """Compute paired (when lengths match) or unpaired bootstrap CI for candidate - baseline."""
+    if not (0.0 < alpha < 1.0):
+        raise ValueError("alpha must be strictly between 0 and 1.")
+    base, cand, boot_deltas, paired = _bootstrap_deltas(
+        baseline_scores, candidate_scores, n_resamples=n_resamples, seed=seed
+    )
 
     obs_delta = float(np.mean(cand) - np.mean(base))
     ci_low = float(np.percentile(boot_deltas, 100.0 * (alpha / 2.0)))
@@ -97,6 +112,74 @@ def bootstrap_compare(
         n_resamples=n_resamples,
         paired=paired,
         p_value_non_inferior=round(p_non_inf, 6),
+    )
+
+
+class EquivalenceResult(BaseModel):
+    """Two one-sided tests (TOST) that candidate and baseline quality differ by less than a margin."""
+
+    margin: float
+    alpha: float
+    mean_delta: float
+    ci_low: float
+    ci_high: float
+    p_value_lower: float
+    p_value_upper: float
+    p_value: float
+    equivalent: bool
+    n_resamples: int
+    paired: bool
+
+
+def equivalence_test(
+    baseline_scores: Sequence[float],
+    candidate_scores: Sequence[float],
+    *,
+    margin: float,
+    n_resamples: int = 2000,
+    alpha: float = 0.05,
+    seed: int = 42,
+) -> EquivalenceResult:
+    """Bootstrap TOST: is the candidate-minus-baseline delta within ``±margin``?
+
+    Two one-sided tests, each at level ``alpha``, reject ``delta <= -margin`` and
+    ``delta >= +margin``. Both reject when the ``1 - 2 * alpha`` percentile interval of
+    the resampled delta lies inside ``(-margin, +margin)``, so the result reports that
+    interval (90% for the default ``alpha=0.05``) and ``equivalent`` is true when it does.
+    The one-sided p-values are bootstrap tail fractions, as in :func:`bootstrap_compare`:
+    the share of resampled deltas at or beyond each bound. ``p_value`` is their maximum,
+    the TOST p-value; up to percentile interpolation it is ``<= alpha`` exactly when
+    ``equivalent`` holds.
+
+    Resampling is identical to ``bootstrap_compare`` with the same ``seed``, paired when
+    the two lists have the same length.
+    """
+    if margin <= 0.0:
+        raise ValueError("margin must be > 0; equivalence needs a non-empty band.")
+    if not (0.0 < alpha < 0.5):
+        raise ValueError("alpha must be strictly between 0 and 0.5.")
+    base, cand, boot_deltas, paired = _bootstrap_deltas(
+        baseline_scores, candidate_scores, n_resamples=n_resamples, seed=seed
+    )
+
+    obs_delta = float(np.mean(cand) - np.mean(base))
+    ci_low = float(np.percentile(boot_deltas, 100.0 * alpha))
+    ci_high = float(np.percentile(boot_deltas, 100.0 * (1.0 - alpha)))
+    p_lower = float(np.mean(boot_deltas <= -margin))
+    p_upper = float(np.mean(boot_deltas >= margin))
+
+    return EquivalenceResult(
+        margin=margin,
+        alpha=alpha,
+        mean_delta=round(obs_delta, 6),
+        ci_low=round(ci_low, 6),
+        ci_high=round(ci_high, 6),
+        p_value_lower=round(p_lower, 6),
+        p_value_upper=round(p_upper, 6),
+        p_value=round(max(p_lower, p_upper), 6),
+        equivalent=(-margin < ci_low and ci_high < margin),
+        n_resamples=n_resamples,
+        paired=paired,
     )
 
 
@@ -250,6 +333,15 @@ class GateThresholds(BaseModel):
     min_lift: float = Field(
         default=-0.02, description="Minimum observed mean delta (candidate - baseline)."
     )
+    equivalence_margin: float | None = Field(
+        default=None,
+        gt=0.0,
+        description=(
+            "equivalence check (TOST): the 90% bootstrap CI of the delta must lie within "
+            "+/- this, so a quality-neutral change is neither worse nor better than the "
+            "baseline by more than the margin. null disables it."
+        ),
+    )
     max_p95_latency_ms: float | None = Field(
         default=None, gt=0.0, description="P95 candidate latency budget in ms; null disables."
     )
@@ -351,6 +443,7 @@ class GateDecision(BaseModel):
     verdict: Verdict
     checks: list[GateCheck]
     bootstrap: BootstrapResult
+    equivalence: EquivalenceResult | None = None
     candidate_pass_rate: float
     candidate_veto_rate: float
     judge_corrected_pass_rate: float | None = None
@@ -378,8 +471,14 @@ class GateDecision(BaseModel):
                 f"| {int((1 - self.bootstrap.alpha) * 100)}% Bootstrap CI | "
                 f"`[{self.bootstrap.ci_low:+.4f}, {self.bootstrap.ci_high:+.4f}]` |"
             ),
-            f"| Candidate rubric pass rate | `{self.candidate_pass_rate:.1%}` |",
         ]
+        if self.equivalence is not None:
+            eq = self.equivalence
+            lines.append(
+                f"| {int((1 - 2 * eq.alpha) * 100)}% TOST interval (margin ±{eq.margin:.4f}) | "
+                f"`[{eq.ci_low:+.4f}, {eq.ci_high:+.4f}]` |"
+            )
+        lines.append(f"| Candidate rubric pass rate | `{self.candidate_pass_rate:.1%}` |")
         if self.required_sample_size is not None and self.sample_count is not None:
             lines.append(
                 f"| Samples (needed for the power target) | "
@@ -565,6 +664,32 @@ class PromotionGate:
             )
         )
 
+        # 1b. Equivalence (TOST) for changes that should not move quality either way
+        equivalence: EquivalenceResult | None = None
+        if t.equivalence_margin is not None:
+            equivalence = equivalence_test(
+                base_scores,
+                cand_scores,
+                margin=t.equivalence_margin,
+                alpha=boot.alpha,
+                n_resamples=boot.n_resamples,
+                seed=seed,
+            )
+            level = int((1 - 2 * equivalence.alpha) * 100)
+            checks.append(
+                GateCheck(
+                    name="equivalence",
+                    passed=equivalence.equivalent,
+                    severity="blocker",
+                    detail=(
+                        f"TOST at alpha={equivalence.alpha:.2f}: {level}% CI="
+                        f"[{equivalence.ci_low:+.4f}, {equivalence.ci_high:+.4f}] "
+                        f"{'within' if equivalence.equivalent else 'not within'} "
+                        f"±{equivalence.margin:.4f} (p={equivalence.p_value:.3f})."
+                    ),
+                )
+            )
+
         # 2. Candidate pass rate, optionally corrected for the judge's measured error rates
         corrected = calibration.correct_pass_rate(pass_rate) if calibration is not None else None
         if t.correct_pass_rate_for_judge and calibration is not None:
@@ -742,6 +867,7 @@ class PromotionGate:
             verdict=verdict,
             checks=checks,
             bootstrap=boot,
+            equivalence=equivalence,
             candidate_pass_rate=round(pass_rate, 6),
             candidate_veto_rate=round(veto_rate, 6),
             judge_corrected_pass_rate=corrected,
