@@ -21,8 +21,10 @@ from celesta.calibration import (
     CalibrationReport,
     JudgeCalibrator,
     MetricInterval,
+    RaterAgreement,
     ReliabilityBin,
     SliceCalibration,
+    rater_agreement,
 )
 from celesta.gates import (
     BootstrapResult,
@@ -114,6 +116,7 @@ __all__ = [
     "PolicySet",
     "PolicyViolation",
     "PromotionGate",
+    "RaterAgreement",
     "ReliabilityBin",
     "Rubric",
     "SPRTResult",
@@ -141,4 +144,5 @@ __all__ = [
     "load_otel_genai",
     "pareto_frontier",
     "parse_judge_json",
+    "rater_agreement",
 ]

@@ -19,7 +19,7 @@ docstring and fully annotated signatures, and the package ships a `py.typed` mar
 | `celesta.langfuse` | `load_langfuse`, `load_langfuse_scores` |
 | `celesta.rubrics` | `Rubric`, `Criterion`, `CriterionScorer`, `CriterionResult`, `EvalSample`, `EvalResult`, `JudgeVerdict` |
 | `celesta.policies` | `PolicySet`, `PolicyEngine`, `PolicyReport`, `PolicyViolation`, `ToolRule`, `BudgetPolicy`, `DecisionAction` |
-| `celesta.calibration` | `JudgeCalibrator`, `CalibrationPair`, `CalibrationReport`, `ReliabilityBin`, `SliceCalibration`, `MetricInterval` |
+| `celesta.calibration` | `JudgeCalibrator`, `CalibrationPair`, `CalibrationReport`, `ReliabilityBin`, `SliceCalibration`, `MetricInterval`, `rater_agreement`, `RaterAgreement` |
 | `celesta.gates` | `PromotionGate`, `GateThresholds`, `GateConfig`, `GateDecision`, `GateCheck`, `bootstrap_compare`, `BootstrapResult`, `equivalence_test`, `EquivalenceResult`, `SPRTTest`, `SPRTResult`, `pareto_frontier`, `ModelCandidate`, `ParetoPoint`, `SegmentResult`, `Verdict`, `SPRTStatus` |
 | `celesta.adapters` | `JudgeBackend`, `LLMJudgeScorer`, `MockJudgeBackend`, `OpenAIJudgeBackend`, `AnthropicJudgeBackend`, `GeminiJudgeBackend`, `parse_judge_json` |
 

@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Inter-rater agreement for the human labels: `rater_agreement` (exported from `celesta`,
+  returning a `RaterAgreement`) takes each rater's score per sample and computes
+  Krippendorff's alpha on pass/fail and on the raw scores (any number of raters, missing
+  ratings allowed), Fleiss' kappa on pass/fail when every sample has the same number of
+  ratings, and the raw pairwise agreement; both statistics are tested against the
+  published Krippendorff (2011) and Fleiss (1971) examples. `JudgeCalibrator.evaluate(pairs,
+  rater_scores=...)` fills `CalibrationReport.rater_agreement` and warns when alpha is
+  below `min_rater_alpha` (default 0.667), since the judge's kappa is then measured against
+  noisy labels; `is_trustworthy` is unchanged. `celesta calibrate --raters RATINGS` reads
+  `{sample_id, rater, score}` records (JSON array or JSONL) and prints the same figures.
 - `celesta gate CONFIG --explain`: validates a gate config without result files and prints
   every key with its effective value, whether it came from the file or is a default, and
   its meaning, plus each gate check with its severity and when it runs. Exit 0 when valid,

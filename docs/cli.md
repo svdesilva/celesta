@@ -33,13 +33,24 @@ With neither `--markdown` nor `--json`, the diff is printed as tables. The set n
 output are the file names without their extension. Exit code `2` means a file could not be
 read or parsed; the diff itself does not fail the command, since it describes a change
 rather than judging it.
+
 ## `celesta calibrate`
 
 Runs [`JudgeCalibrator`](api/calibration.md) on a JSON list of `CalibrationPair` objects
-and prints the verdict, kappa, Spearman rho, ECE and the false-pass rate. Exit code `0`
-when the judge is trustworthy, `1` otherwise.
+and prints the trustworthy/untrustworthy verdict with kappa, Spearman rho, ECE and the
+false-pass rate. Exit code `0` when the judge is trustworthy, `1` when not, `2` for an
+unreadable input file.
 
-| `--threshold T` | Binary pass threshold for kappa and the error rates (default `0.75`). |
+```bash
+celesta calibrate pairs.json --threshold 0.75
+celesta calibrate pairs.json --raters ratings.jsonl   # plus the human raters' agreement
+celesta calibrate pairs.json --bootstrap 1000         # plus 95% bootstrap intervals
+```
+
+| Option | Effect |
+|---|---|
+| `--threshold T` | Pass threshold used to binarise both scores (default `0.75`). |
+| `--raters RATINGS` | JSON array or JSONL of `{"sample_id", "rater", "score"}` records (also read as `rater_id` / `human_score`) from several human raters. Prints their agreement (Krippendorff's alpha on pass/fail and on the scores, Fleiss' kappa when every sample has the same number of ratings, raw agreement) and warns when it is too weak for the labels to serve as a standard. |
 | `--bootstrap N` | Resample the pairs `N` times and print 95% bootstrap intervals for kappa, ECE and the error rates; warns when a trust metric's interval contains its threshold. |
 
 ## `celesta gate`
