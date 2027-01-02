@@ -16,11 +16,11 @@ docstring and fully annotated signatures, and the package ships a `py.typed` mar
 | --- | --- |
 | `celesta.traces` | `Span`, `TraceGraph`, `TraceDiagnostics`, `LoopFinding`, `cluster_traces`, `SpanKind`, `SpanStatus` |
 | `celesta.otel` | `load_otel_genai` |
-| `celesta.langfuse` | `load_langfuse` |
+| `celesta.langfuse` | `load_langfuse`, `load_langfuse_scores` |
 | `celesta.rubrics` | `Rubric`, `Criterion`, `CriterionScorer`, `CriterionResult`, `EvalSample`, `EvalResult`, `JudgeVerdict` |
 | `celesta.policies` | `PolicySet`, `PolicyEngine`, `PolicyReport`, `PolicyViolation`, `ToolRule`, `BudgetPolicy`, `DecisionAction` |
-| `celesta.calibration` | `JudgeCalibrator`, `CalibrationPair`, `CalibrationReport`, `ReliabilityBin`, `SliceCalibration` |
-| `celesta.gates` | `PromotionGate`, `GateThresholds`, `GateConfig`, `GateDecision`, `GateCheck`, `bootstrap_compare`, `BootstrapResult`, `SPRTTest`, `SPRTResult`, `pareto_frontier`, `ModelCandidate`, `ParetoPoint`, `SegmentResult`, `Verdict`, `SPRTStatus` |
+| `celesta.calibration` | `JudgeCalibrator`, `CalibrationPair`, `CalibrationReport`, `ReliabilityBin`, `SliceCalibration`, `MetricInterval` |
+| `celesta.gates` | `PromotionGate`, `GateThresholds`, `GateConfig`, `GateDecision`, `GateCheck`, `bootstrap_compare`, `BootstrapResult`, `equivalence_test`, `EquivalenceResult`, `SPRTTest`, `SPRTResult`, `pareto_frontier`, `ModelCandidate`, `ParetoPoint`, `SegmentResult`, `Verdict`, `SPRTStatus` |
 | `celesta.adapters` | `JudgeBackend`, `LLMJudgeScorer`, `MockJudgeBackend`, `OpenAIJudgeBackend`, `AnthropicJudgeBackend`, `GeminiJudgeBackend`, `parse_judge_json` |
 
 The `Literal` aliases (`Verdict`, `SPRTStatus`, `DecisionAction`, `SpanKind`, `SpanStatus`)
