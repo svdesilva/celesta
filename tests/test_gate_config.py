@@ -9,6 +9,7 @@ import pytest
 from pydantic import ValidationError
 
 from celesta import GateConfig, GateThresholds
+from celesta.gates import format_config_errors
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "docs" / "schemas" / "celesta-gate.schema.json"
@@ -76,3 +77,65 @@ def test_invalid_config_is_rejected(tmp_path: Path, text: str, location: str) ->
 def test_thresholds_reject_unknown_fields_in_python_too() -> None:
     with pytest.raises(ValidationError, match="max_regresion"):
         GateThresholds.model_validate({"max_regresion": 0.5})
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ({"releese": "x"}, "releese: unknown key (did you mean 'release'?)"),
+        (
+            {"thresholds": {"min_pass_rat": 0.8}},
+            "thresholds.min_pass_rat: unknown key (did you mean 'min_pass_rate'?)",
+        ),
+        ({"min_pass_rate": 0.8}, "min_pass_rate: unknown key (it belongs under 'thresholds')"),
+        (
+            {"thresholds": {"seed": 1}},
+            "thresholds.seed: unknown key (it is a top-level key, not a threshold)",
+        ),
+        (
+            {"thresholds": {"max_regression": -0.02}},
+            "thresholds.max_regression: must be >= 0 (got -0.02)",
+        ),
+        (
+            {"thresholds": {"max_p95_latency_ms": 0}},
+            "thresholds.max_p95_latency_ms: must be > 0 (got 0)",
+        ),
+        ({"thresholds": {"min_power": 1.0}}, "thresholds.min_power: must be < 1 (got 1.0)"),
+        ({"pass_threshold": 1.5}, "pass_threshold: must be <= 1 (got 1.5)"),
+        ({"pass_threshold": "high"}, "pass_threshold: must be a number (got 'high')"),
+        ({"seed": "x"}, "seed: must be an integer (got 'x')"),
+        (
+            {"thresholds": {"max_policy_denies": 1.5}},
+            "thresholds.max_policy_denies: must be an integer (got 1.5)",
+        ),
+        (
+            {"thresholds": {"require_calibrated_judge": "maybe"}},
+            "thresholds.require_calibrated_judge: must be true or false (got 'maybe')",
+        ),
+        ({"release": ""}, "release: must not be empty"),
+        ({"thresholds": [1]}, "thresholds: must be a mapping of keys to values (got list)"),
+        (["a"], "top level: must be a mapping of keys to values (got list)"),
+    ],
+)
+def test_format_config_errors_explains_each_problem(raw: object, expected: str) -> None:
+    with pytest.raises(ValidationError) as info:
+        GateConfig.model_validate(raw)
+    assert format_config_errors(info.value) == [expected]
+
+
+def test_format_config_errors_lists_valid_keys_when_nothing_is_close() -> None:
+    with pytest.raises(ValidationError) as info:
+        GateConfig.model_validate({"thresholds": {"zzz": 1}})
+    (line,) = format_config_errors(info.value)
+    assert line.startswith("thresholds.zzz: unknown key (valid keys: ")
+    assert all(name in line for name in GateThresholds.model_fields)
+
+
+def test_format_config_errors_reports_every_problem_in_the_file() -> None:
+    with pytest.raises(ValidationError) as info:
+        GateConfig.model_validate(
+            {"releese": "x", "thresholds": {"min_pass_rat": 0.8, "max_regression": -0.02}}
+        )
+    lines = format_config_errors(info.value)
+    assert len(lines) == 3
+    assert all(":" in line for line in lines)

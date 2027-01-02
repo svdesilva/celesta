@@ -6,18 +6,25 @@ import json
 from collections import defaultdict
 from collections.abc import Sequence
 from pathlib import Path
+from statistics import fmean
 from typing import Any, Literal
 
+import numpy as np
 from pydantic import BaseModel, Field
 
 __all__ = [
     "LoopFinding",
+    "MetricDelta",
     "Span",
     "SpanKind",
     "SpanStatus",
+    "ToolCallDelta",
     "TraceDiagnostics",
+    "TraceDiff",
     "TraceGraph",
+    "TraceSetSummary",
     "cluster_traces",
+    "diff_traces",
 ]
 
 SpanKind = Literal["agent", "llm", "tool", "retrieval", "guardrail", "handoff"]
@@ -311,3 +318,193 @@ def cluster_traces(graphs: Sequence[TraceGraph]) -> dict[str, list[TraceGraph]]:
     for graph in graphs:
         clusters[graph.fingerprint()].append(graph)
     return dict(clusters)
+
+
+class TraceSetSummary(BaseModel):
+    """Aggregate diagnostics over a set of traces, one side of a `TraceDiff`."""
+
+    name: str
+    trace_count: int
+    mean_spans: float
+    mean_critical_path_ms: float
+    p95_critical_path_ms: float
+    mean_cost_usd: float
+    total_cost_usd: float
+    mean_tokens: float
+    error_trace_rate: float
+    loop_trace_rate: float
+    mean_loops: float
+    mean_tool_calls: float
+    tool_calls: dict[str, int]
+
+
+class MetricDelta(BaseModel):
+    """Candidate-minus-baseline change in one aggregate trace metric."""
+
+    name: str
+    unit: Literal["count", "ms", "usd", "rate"]
+    baseline: float
+    candidate: float
+    delta: float
+    relative: float | None = None
+
+    def format(self, value: float, *, signed: bool = False) -> str:
+        """Format ``value`` in this metric's unit (``+`` sign for deltas when ``signed``)."""
+        sign = "+" if signed else ""
+        if self.unit == "ms":
+            return f"{value:{sign}.1f} ms"
+        if self.unit == "usd":
+            text = f"{value:{sign}.4f}"
+            return f"{text[0]}${text[1:]}" if text[0] in "+-" else f"${text}"
+        if self.unit == "rate":
+            return f"{value:{sign}.1%}"
+        return f"{value:{sign}.2f}"
+
+
+class ToolCallDelta(BaseModel):
+    """Change in how often one tool is called per trace."""
+
+    tool: str
+    baseline_calls: int
+    candidate_calls: int
+    baseline_per_trace: float
+    candidate_per_trace: float
+    delta_per_trace: float
+
+
+class TraceDiff(BaseModel):
+    """Descriptive comparison of two trace sets: latency, cost, loops and tool usage.
+
+    The deltas are differences of set averages, not hypothesis tests. For a confidence
+    interval on a per-trace metric, feed the per-trace values to
+    ``celesta.gates.bootstrap_compare``.
+    """
+
+    baseline: TraceSetSummary
+    candidate: TraceSetSummary
+    metrics: list[MetricDelta]
+    tool_calls: list[ToolCallDelta]
+
+    def to_markdown(self) -> str:
+        """Render the diff as a Markdown report with a metric table and a tool-call table."""
+        lines = [
+            f"# Trace Diff — `{self.baseline.name}` vs `{self.candidate.name}`",
+            "",
+            f"{self.baseline.trace_count} baseline trace(s), "
+            f"{self.candidate.trace_count} candidate trace(s).",
+            "",
+            "## Metrics",
+            "",
+            "| Metric | Baseline | Candidate | Delta | Change |",
+            "|---|---:|---:|---:|---:|",
+        ]
+        for m in self.metrics:
+            change = "n/a" if m.relative is None else f"{m.relative:+.1%}"
+            lines.append(
+                f"| {m.name} | `{m.format(m.baseline)}` | `{m.format(m.candidate)}` | "
+                f"`{m.format(m.delta, signed=True)}` | {change} |"
+            )
+        if self.tool_calls:
+            lines += [
+                "",
+                "## Tool calls per trace",
+                "",
+                "| Tool | Baseline | Candidate | Delta |",
+                "|---|---:|---:|---:|",
+            ]
+            for t in self.tool_calls:
+                lines.append(
+                    f"| `{t.tool}` | `{t.baseline_per_trace:.2f}` ({t.baseline_calls}) | "
+                    f"`{t.candidate_per_trace:.2f}` ({t.candidate_calls}) | "
+                    f"`{t.delta_per_trace:+.2f}` |"
+                )
+        return "\n".join(lines) + "\n"
+
+
+def _summarize(name: str, graphs: Sequence[TraceGraph]) -> TraceSetSummary:
+    diags = [g.diagnose() for g in graphs]
+    tool_calls: dict[str, int] = defaultdict(int)
+    for g in graphs:
+        for span in g.spans:
+            if span.kind == "tool":
+                tool_calls[span.name] += 1
+    crit = [d.critical_path_ms for d in diags]
+    return TraceSetSummary(
+        name=name,
+        trace_count=len(diags),
+        mean_spans=round(fmean(d.span_count for d in diags), 6),
+        mean_critical_path_ms=round(fmean(crit), 6),
+        p95_critical_path_ms=round(float(np.percentile(crit, 95)), 6),
+        mean_cost_usd=round(fmean(d.total_cost_usd for d in diags), 6),
+        total_cost_usd=round(sum(d.total_cost_usd for d in diags), 6),
+        mean_tokens=round(fmean(d.total_input_tokens + d.total_output_tokens for d in diags), 6),
+        error_trace_rate=round(fmean(1.0 if d.error_count else 0.0 for d in diags), 6),
+        loop_trace_rate=round(fmean(1.0 if d.loops else 0.0 for d in diags), 6),
+        mean_loops=round(fmean(len(d.loops) for d in diags), 6),
+        mean_tool_calls=round(sum(tool_calls.values()) / len(diags), 6),
+        tool_calls=dict(sorted(tool_calls.items())),
+    )
+
+
+def diff_traces(
+    baseline: Sequence[TraceGraph],
+    candidate: Sequence[TraceGraph],
+    *,
+    baseline_name: str = "baseline",
+    candidate_name: str = "candidate",
+) -> TraceDiff:
+    """Compare two trace sets on critical-path latency, cost, tokens, errors, loops and tools.
+
+    Each metric is averaged over the traces of a set (p95 for the critical path), and the
+    delta is ``candidate - baseline``. ``relative`` is the delta as a share of the baseline
+    value, or ``None`` when the baseline is zero. Tool calls are counted per ``tool`` span
+    name and reported per trace, so sets of different sizes compare like for like.
+    """
+    if not baseline or not candidate:
+        raise ValueError("Both baseline and candidate must contain at least one trace.")
+    base = _summarize(baseline_name, baseline)
+    cand = _summarize(candidate_name, candidate)
+
+    fields: list[tuple[str, str, Literal["count", "ms", "usd", "rate"]]] = [
+        ("Spans per trace", "mean_spans", "count"),
+        ("Critical path (mean)", "mean_critical_path_ms", "ms"),
+        ("Critical path (p95)", "p95_critical_path_ms", "ms"),
+        ("Cost per trace", "mean_cost_usd", "usd"),
+        ("Tokens per trace", "mean_tokens", "count"),
+        ("Tool calls per trace", "mean_tool_calls", "count"),
+        ("Loops per trace", "mean_loops", "count"),
+        ("Traces with loops", "loop_trace_rate", "rate"),
+        ("Traces with errors", "error_trace_rate", "rate"),
+    ]
+    metrics: list[MetricDelta] = []
+    for label, attr, unit in fields:
+        b = float(getattr(base, attr))
+        c = float(getattr(cand, attr))
+        metrics.append(
+            MetricDelta(
+                name=label,
+                unit=unit,
+                baseline=b,
+                candidate=c,
+                delta=round(c - b, 6),
+                relative=round((c - b) / b, 6) if b != 0.0 else None,
+            )
+        )
+
+    tools: list[ToolCallDelta] = []
+    for tool in sorted(set(base.tool_calls) | set(cand.tool_calls)):
+        b_calls = base.tool_calls.get(tool, 0)
+        c_calls = cand.tool_calls.get(tool, 0)
+        b_rate = b_calls / base.trace_count
+        c_rate = c_calls / cand.trace_count
+        tools.append(
+            ToolCallDelta(
+                tool=tool,
+                baseline_calls=b_calls,
+                candidate_calls=c_calls,
+                baseline_per_trace=round(b_rate, 6),
+                candidate_per_trace=round(c_rate, 6),
+                delta_per_trace=round(c_rate - b_rate, 6),
+            )
+        )
+    return TraceDiff(baseline=base, candidate=cand, metrics=metrics, tool_calls=tools)

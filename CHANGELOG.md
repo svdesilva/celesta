@@ -16,6 +16,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   runs the `sample_size` check carries its curve in `GateDecision.power_curve`, the memo
   prints it as a Power Curve section, and the check's detail now states the power at the
   current size.
+- Inter-rater agreement for the human labels: `rater_agreement` (exported from `celesta`,
+  returning a `RaterAgreement`) takes each rater's score per sample and computes
+  Krippendorff's alpha on pass/fail and on the raw scores (any number of raters, missing
+  ratings allowed), Fleiss' kappa on pass/fail when every sample has the same number of
+  ratings, and the raw pairwise agreement; both statistics are tested against the
+  published Krippendorff (2011) and Fleiss (1971) examples. `JudgeCalibrator.evaluate(pairs,
+  rater_scores=...)` fills `CalibrationReport.rater_agreement` and warns when alpha is
+  below `min_rater_alpha` (default 0.667), since the judge's kappa is then measured against
+  noisy labels; `is_trustworthy` is unchanged. `celesta calibrate --raters RATINGS` reads
+  `{sample_id, rater, score}` records (JSON array or JSONL) and prints the same figures.
+- `celesta gate CONFIG --explain`: validates a gate config without result files and prints
+  every key with its effective value, whether it came from the file or is a default, and
+  its meaning, plus each gate check with its severity and when it runs. Exit 0 when valid,
+  2 when not.
+
+### Changed
+- `celesta gate` reports an invalid config one problem per line, naming the key by its
+  dotted path, what was expected and what was given; an unknown key gets the closest valid
+  name or a pointer to the right level (`format_config_errors` in `celesta.gates`,
+  provisional).
+- `diff_traces` (exported from `celesta`, with `TraceDiff`, `TraceSetSummary`, `MetricDelta`
+  and `ToolCallDelta`): compares a baseline and a candidate set of `TraceGraph`s on spans,
+  critical-path latency (mean and p95), cost, tokens, loops, errors and tool calls per
+  trace, plus a per-tool call-rate table, and renders the result as Markdown or JSON.
+  `celesta trace BASELINE --diff CANDIDATE` prints the same tables, or writes them with
+  `--markdown` / `--json`.
+- JSON Schema for the decision that `celesta gate --json` and the GitHub Action's `json-path`
+  write, generated from `GateDecision` and published at
+  `docs/schemas/celesta-gate-decision.schema.json` (draft 2020-12, titled "celesta gate
+  decision"). A test keeps it in sync with the model and validates the archived release
+  decisions and a fresh CLI run against it. Documented on the command-line page.
+- `load_langfuse_scores` (exported from `celesta`): pairs a human score with a judge score per
+  trace from a Langfuse export (the `scores` array of a trace object, a `GET /api/public/scores`
+  page, a score list or JSON Lines) and returns `CalibrationPair` rows for `JudgeCalibrator`.
+  Optional `confidence` and `slice_by` scores map to `judge_confidence` and `slice_name`,
+  `BOOLEAN` scores become 0/1, `value_ranges` rescales ratings not on `[0, 1]`, and the
+  latest score of a name wins when a trace was scored twice.
+- Bootstrap intervals on the calibration report: `JudgeCalibrator(n_bootstrap=N)` (plus
+  `bootstrap_alpha` and `seed`) resamples the pairs and fills `CalibrationReport.intervals`
+  with a `MetricInterval` (exported from `celesta`) for Cohen's kappa, ECE, and the false-pass
+  and false-fail rates; `report.interval(name)` looks one up. When a trust metric's interval
+  contains its threshold the report warns that the verdict is not settled.
+  `celesta calibrate --bootstrap N` prints the intervals. `is_trustworthy` is unchanged.
+- `equivalence` gate check: set `GateThresholds(equivalence_margin=...)` (also a `celesta.yml`
+  key) for changes that should be quality-neutral, such as a cheaper model or a prompt
+  refactor. `equivalence_test` runs two one-sided tests (TOST) on the same paired bootstrap
+  resamples as the non-regression check, and the check passes when the 90% interval of the
+  delta lies within `±equivalence_margin`, so a gain beyond the margin holds the release as
+  much as a loss does. New `EquivalenceResult` (exported from `celesta`),
+  `GateDecision.equivalence`, and a TOST interval row in the memo.
+
+- Site: a bold electric-cyan hue of its own for the page, glass, accent and the field of light, so it stands apart from the other SdS sites. The shared `sds-field.js` now takes its colours from `--field-base` and `--field-rose`.
 
 ## [0.4.0] - 2026-12-24
 

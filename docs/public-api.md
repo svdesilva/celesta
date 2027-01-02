@@ -14,13 +14,13 @@ docstring and fully annotated signatures, and the package ships a `py.typed` mar
 
 | Module | Exported names |
 | --- | --- |
-| `celesta.traces` | `Span`, `TraceGraph`, `TraceDiagnostics`, `LoopFinding`, `cluster_traces`, `SpanKind`, `SpanStatus` |
+| `celesta.traces` | `Span`, `TraceGraph`, `TraceDiagnostics`, `LoopFinding`, `cluster_traces`, `diff_traces`, `TraceDiff`, `TraceSetSummary`, `MetricDelta`, `ToolCallDelta`, `SpanKind`, `SpanStatus` |
 | `celesta.otel` | `load_otel_genai` |
-| `celesta.langfuse` | `load_langfuse` |
+| `celesta.langfuse` | `load_langfuse`, `load_langfuse_scores` |
 | `celesta.rubrics` | `Rubric`, `Criterion`, `CriterionScorer`, `CriterionResult`, `EvalSample`, `EvalResult`, `JudgeVerdict` |
 | `celesta.policies` | `PolicySet`, `PolicyEngine`, `PolicyReport`, `PolicyViolation`, `ToolRule`, `BudgetPolicy`, `DecisionAction` |
-| `celesta.calibration` | `JudgeCalibrator`, `CalibrationPair`, `CalibrationReport`, `ReliabilityBin`, `SliceCalibration` |
-| `celesta.gates` | `PromotionGate`, `GateThresholds`, `GateConfig`, `GateDecision`, `GateCheck`, `bootstrap_compare`, `BootstrapResult`, `SPRTTest`, `SPRTResult`, `pareto_frontier`, `ModelCandidate`, `ParetoPoint`, `SegmentResult`, `PowerCurve`, `PowerPoint`, `Verdict`, `SPRTStatus` |
+| `celesta.calibration` | `JudgeCalibrator`, `CalibrationPair`, `CalibrationReport`, `ReliabilityBin`, `SliceCalibration`, `MetricInterval`, `rater_agreement`, `RaterAgreement` |
+| `celesta.gates` | `PromotionGate`, `GateThresholds`, `GateConfig`, `GateDecision`, `GateCheck`, `bootstrap_compare`, `BootstrapResult`, `equivalence_test`, `EquivalenceResult`, `SPRTTest`, `SPRTResult`, `pareto_frontier`, `ModelCandidate`, `ParetoPoint`, `SegmentResult`, `PowerCurve`, `PowerPoint`, `Verdict`, `SPRTStatus` |
 | `celesta.adapters` | `JudgeBackend`, `LLMJudgeScorer`, `MockJudgeBackend`, `OpenAIJudgeBackend`, `AnthropicJudgeBackend`, `GeminiJudgeBackend`, `parse_judge_json` |
 
 The `Literal` aliases (`Verdict`, `SPRTStatus`, `DecisionAction`, `SpanKind`, `SpanStatus`)
@@ -34,6 +34,8 @@ minor release:
 
 - `celesta.otel.otel_span_to_span` and `celesta.langfuse.langfuse_observation_to_span`:
   single-span converters used by the importers.
+- `celesta.gates.format_config_errors`: turns a `GateConfig` validation error into the
+  one-line-per-problem messages that `celesta gate` prints.
 - `celesta.cli`: the command-line interface is versioned by its documented commands and
   flags, not as a Python API.
 

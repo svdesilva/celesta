@@ -33,11 +33,15 @@ FROZEN_API: dict[str, tuple[str, ...]] = {
         "CalibrationPair",
         "CalibrationReport",
         "JudgeCalibrator",
+        "MetricInterval",
+        "RaterAgreement",
         "ReliabilityBin",
         "SliceCalibration",
+        "rater_agreement",
     ),
     "gates": (
         "BootstrapResult",
+        "EquivalenceResult",
         "GateCheck",
         "GateConfig",
         "GateDecision",
@@ -53,9 +57,10 @@ FROZEN_API: dict[str, tuple[str, ...]] = {
         "SegmentResult",
         "Verdict",
         "bootstrap_compare",
+        "equivalence_test",
         "pareto_frontier",
     ),
-    "langfuse": ("load_langfuse",),
+    "langfuse": ("load_langfuse", "load_langfuse_scores"),
     "otel": ("load_otel_genai",),
     "policies": (
         "BudgetPolicy",
@@ -77,17 +82,23 @@ FROZEN_API: dict[str, tuple[str, ...]] = {
     ),
     "traces": (
         "LoopFinding",
+        "MetricDelta",
         "Span",
         "SpanKind",
         "SpanStatus",
+        "ToolCallDelta",
         "TraceDiagnostics",
+        "TraceDiff",
         "TraceGraph",
+        "TraceSetSummary",
         "cluster_traces",
+        "diff_traces",
     ),
 }
 
 # Submodule-level helpers that are public in their module but provisional: not re-exported.
 PROVISIONAL: dict[str, tuple[str, ...]] = {
+    "gates": ("format_config_errors",),
     "langfuse": ("langfuse_observation_to_span",),
     "otel": ("otel_span_to_span",),
 }
