@@ -18,7 +18,7 @@
       "name": "sample_size",
       "passed": true,
       "severity": "warning",
-      "detail": "12 paired samples; 11 needed for 80% power against a 0.020 regression (delta sd=0.023). Smallest margin this set supports: 0.019."
+      "detail": "12 paired samples; 11 needed for 80% power against a 0.020 regression (delta sd=0.023). Power at this size: 85%; smallest margin this set supports: 0.019."
     },
     {
       "name": "hard_veto_rate",
@@ -56,11 +56,91 @@
     "paired": true,
     "p_value_non_inferior": 0.0
   },
+  "equivalence": null,
   "candidate_pass_rate": 1.0,
   "candidate_veto_rate": 0.0,
   "judge_corrected_pass_rate": 1.0,
   "sample_count": 12,
   "required_sample_size": 11,
+  "power_curve": {
+    "delta_std": 0.023038,
+    "margin": 0.02,
+    "alpha": 0.05,
+    "target_power": 0.8,
+    "required_sample_size": 11,
+    "points": [
+      {
+        "sample_size": 11,
+        "detectable_margin": 0.01946,
+        "power": 0.821035,
+        "current": false,
+        "required": true
+      },
+      {
+        "sample_size": 12,
+        "detectable_margin": 0.018632,
+        "power": 0.85253,
+        "current": true,
+        "required": false
+      },
+      {
+        "sample_size": 25,
+        "detectable_margin": 0.012909,
+        "power": 0.99136,
+        "current": false,
+        "required": false
+      },
+      {
+        "sample_size": 50,
+        "detectable_margin": 0.009128,
+        "power": 0.999985,
+        "current": false,
+        "required": false
+      },
+      {
+        "sample_size": 100,
+        "detectable_margin": 0.006454,
+        "power": 1.0,
+        "current": false,
+        "required": false
+      },
+      {
+        "sample_size": 200,
+        "detectable_margin": 0.004564,
+        "power": 1.0,
+        "current": false,
+        "required": false
+      },
+      {
+        "sample_size": 400,
+        "detectable_margin": 0.003227,
+        "power": 1.0,
+        "current": false,
+        "required": false
+      },
+      {
+        "sample_size": 800,
+        "detectable_margin": 0.002282,
+        "power": 1.0,
+        "current": false,
+        "required": false
+      },
+      {
+        "sample_size": 1600,
+        "detectable_margin": 0.001614,
+        "power": 1.0,
+        "current": false,
+        "required": false
+      },
+      {
+        "sample_size": 3200,
+        "detectable_margin": 0.001141,
+        "power": 1.0,
+        "current": false,
+        "required": false
+      }
+    ]
+  },
   "segments": [],
   "rollback_triggers": [
     "Auto-rollback if canary veto rate exceeds 1.0%.",
