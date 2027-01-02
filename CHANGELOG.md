@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `equivalence` gate check: set `GateThresholds(equivalence_margin=...)` (also a `celesta.yml`
+  key) for changes that should be quality-neutral, such as a cheaper model or a prompt
+  refactor. `equivalence_test` runs two one-sided tests (TOST) on the same paired bootstrap
+  resamples as the non-regression check, and the check passes when the 90% interval of the
+  delta lies within `±equivalence_margin`, so a gain beyond the margin holds the release as
+  much as a loss does. New `EquivalenceResult` (exported from `celesta`),
+  `GateDecision.equivalence`, and a TOST interval row in the memo.
+
 ### Changed
 - Site: a bold electric-cyan hue of its own for the page, glass, accent and the field of light, so it stands apart from the other SdS sites. The shared `sds-field.js` now takes its colours from `--field-base` and `--field-rose`.
 
