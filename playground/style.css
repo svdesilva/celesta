@@ -1,5 +1,32 @@
 /* celesta ship gate, built on sds.css. Ink, grey and one magenta.
    Colour carries meaning in one place only: ship is --good, hold is --warn, roll back is --bad. */
+/* Site hue: violet. Every SdS site shares sds.css; each one tints the paper, glass,
+   halo, accent and its field of light with a hue of its own, so the sites stand apart. */
+:root {
+  --paper: #0d0b25;
+  --paper-2: #151331;
+  --rule: #2d2a4e;
+  --accent: #c4a8ff;
+  --accent-soft: rgba(196, 168, 255, 0.14);
+  --focus: rgba(196, 168, 255, 0.6);
+  --halo-1: rgba(196, 168, 255, 0.14);
+  --halo-2: rgba(196, 168, 255, 0.07);
+  --glass-bg: linear-gradient(180deg, rgba(223, 207, 255, 0.075), rgba(196, 168, 255, 0.03));
+  --glass-border: rgba(226, 212, 255, 0.12);
+  --field-base: 236,227,255;
+  --field-rose: 196,168,255;
+}
+:root[data-theme="light"] {
+  --paper: #ede9ed;
+  --paper-2: #f7f5f6;
+  --accent: #6a3fcf;
+  --accent-soft: rgba(106, 63, 207, 0.1);
+  --focus: rgba(106, 63, 207, 0.5);
+  --halo-1: rgba(106, 63, 207, 0.1);
+  --halo-2: rgba(106, 63, 207, 0.05);
+  --field-base: 49,32,104;
+  --field-rose: 106,63,207;
+}
 
 :root { --ship: var(--good); --hold: var(--warn); --rollback: var(--bad); --scrim: rgba(0, 0, 0, 0.6); }
 :root[data-theme="light"] { --scrim: rgba(40, 36, 30, 0.32); }

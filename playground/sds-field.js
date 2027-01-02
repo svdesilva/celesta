@@ -1,7 +1,7 @@
 // The field: a slow cloud of light points behind every page. It drifts on its own, leans
 // away from the pointer, and shifts as you scroll. Drawn on one canvas; no libraries.
 // Respects reduced motion (one still frame), pauses when the tab is hidden, and never
-// takes pointer events from the page.
+// takes pointer events from the page. Each site tints it with --field-base and --field-rose.
 (() => {
   if (typeof document === "undefined" || document.getElementById("sds-field")) return;
   const canvas = document.createElement("canvas");
@@ -65,9 +65,22 @@
     if (still) frame(performance.now());
   }
 
+  // Colours come from the page: each site sets its own hue with --field-base and --field-rose
+  // ("r,g,b"), so the light matches its accent. Read once per theme change, not every frame.
+  let palette = null;
   function colours() {
-    const light = document.documentElement.dataset.theme === "light";
-    return light ? { base: "11,11,36", rose: "163,87,63", gain: 0.55 } : { base: "214,218,255", rose: "224,165,144", gain: 1 };
+    if (palette) return palette;
+    const root = document.documentElement;
+    const light = root.dataset.theme === "light";
+    const css = getComputedStyle(root);
+    const rgb = (name, fallback) => {
+      const v = css.getPropertyValue(name).replace(/\s+/g, "");
+      return /^\d{1,3},\d{1,3},\d{1,3}$/.test(v) ? v : fallback;
+    };
+    palette = light
+      ? { base: rgb("--field-base", "11,11,36"), rose: rgb("--field-rose", "163,87,63"), gain: 0.55 }
+      : { base: rgb("--field-base", "214,218,255"), rose: rgb("--field-rose", "224,165,144"), gain: 1 };
+    return palette;
   }
 
   function frame(now) {
@@ -116,7 +129,7 @@
     cancelAnimationFrame(raf);
     if (!document.hidden && !still) raf = requestAnimationFrame(frame);
   });
-  new MutationObserver(() => { if (still) frame(performance.now()); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  new MutationObserver(() => { palette = null; if (still) frame(performance.now()); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
   resize();
   if (!still) raf = requestAnimationFrame(frame);
