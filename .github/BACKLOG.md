@@ -75,4 +75,10 @@ Taken off hold after v0.3.0 (2026-12-24).
 
 ## v0.6.0: Post-launch
 
+- [x] 42 `feat/gate-equivalence-test`: TOST equivalence check (`equivalence_margin`) for quality-neutral changes, in the gate config and memo
+- [x] 43 `feat/calibration-bootstrap-ci`: bootstrap confidence intervals for kappa, ECE and the error rates in the calibration report, with an unsettled-verdict warning
+- [x] 44 `feat/langfuse-import-scores`: map Langfuse scores (human annotation + judge eval per trace) onto `CalibrationPair` with `load_langfuse_scores`
+- [x] 45 `feat/memo-json-schema`: publish the `GateDecision` JSON Schema for `celesta gate --json` consumers, kept in sync by a test
+- [x] 46 `feat/trace-diff`: `diff_traces` and `celesta trace --diff` compare two trace sets on critical-path latency, cost, loops and tool-call distribution, as Markdown or JSON
+- [x] 47 `feat/gate-config-explain`: `celesta gate CONFIG --explain` validates a config and prints effective keys, defaults and checks; invalid configs get one precise message per problem with close-match key suggestions
 - [x] 48 `feat/calibration-inter-rater`: Krippendorff's alpha and Fleiss' kappa across several human raters, on the calibration report and `celesta calibrate --raters`, tested against published examples

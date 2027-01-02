@@ -20,6 +20,7 @@ from celesta.calibration import (
     CalibrationPair,
     CalibrationReport,
     JudgeCalibrator,
+    MetricInterval,
     RaterAgreement,
     ReliabilityBin,
     SliceCalibration,
@@ -27,6 +28,7 @@ from celesta.calibration import (
 )
 from celesta.gates import (
     BootstrapResult,
+    EquivalenceResult,
     GateCheck,
     GateConfig,
     GateDecision,
@@ -40,9 +42,10 @@ from celesta.gates import (
     SPRTTest,
     Verdict,
     bootstrap_compare,
+    equivalence_test,
     pareto_frontier,
 )
-from celesta.langfuse import load_langfuse
+from celesta.langfuse import load_langfuse, load_langfuse_scores
 from celesta.otel import load_otel_genai
 from celesta.policies import (
     BudgetPolicy,
@@ -64,12 +67,17 @@ from celesta.rubrics import (
 )
 from celesta.traces import (
     LoopFinding,
+    MetricDelta,
     Span,
     SpanKind,
     SpanStatus,
+    ToolCallDelta,
     TraceDiagnostics,
+    TraceDiff,
     TraceGraph,
+    TraceSetSummary,
     cluster_traces,
+    diff_traces,
 )
 
 __version__ = "0.4.0"
@@ -84,6 +92,7 @@ __all__ = [
     "CriterionResult",
     "CriterionScorer",
     "DecisionAction",
+    "EquivalenceResult",
     "EvalResult",
     "EvalSample",
     "GateCheck",
@@ -96,6 +105,8 @@ __all__ = [
     "JudgeVerdict",
     "LLMJudgeScorer",
     "LoopFinding",
+    "MetricDelta",
+    "MetricInterval",
     "MockJudgeBackend",
     "ModelCandidate",
     "OpenAIJudgeBackend",
@@ -116,14 +127,20 @@ __all__ = [
     "Span",
     "SpanKind",
     "SpanStatus",
+    "ToolCallDelta",
     "ToolRule",
     "TraceDiagnostics",
+    "TraceDiff",
     "TraceGraph",
+    "TraceSetSummary",
     "Verdict",
     "__version__",
     "bootstrap_compare",
     "cluster_traces",
+    "diff_traces",
+    "equivalence_test",
     "load_langfuse",
+    "load_langfuse_scores",
     "load_otel_genai",
     "pareto_frontier",
     "parse_judge_json",

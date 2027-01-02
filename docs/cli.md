@@ -4,11 +4,35 @@ Installing celesta puts a `celesta` command on your path:
 
 ```bash
 celesta trace path/to/traces.jsonl               # trace diagnostics table
+celesta trace v1.jsonl --diff v2.jsonl           # what changed between two trace sets
 celesta policy policy.yaml path/to/traces.jsonl  # audit traces against a PolicySet
 celesta calibrate pairs.json --threshold 0.75    # judge-vs-human calibration
 celesta gate celesta.yml baseline.jsonl candidate.jsonl  # SHIP / HOLD / ROLLBACK
 celesta studio                                   # local web app (studio extra)
 ```
+
+## `celesta trace --diff`
+
+Compares two span JSONL files, treating the first as the baseline and the second as the
+candidate, with [`diff_traces`](api/traces.md#comparing-two-trace-sets). The metrics are
+per-trace averages (and a p95 for the critical path) so sets of different sizes compare
+like for like, and tool calls are listed per tool name.
+
+```bash
+celesta trace traces/v1.jsonl --diff traces/v2.jsonl                   # tables on stdout
+celesta trace traces/v1.jsonl --diff traces/v2.jsonl --markdown diff.md --json diff.json
+```
+
+| Option | Effect |
+|---|---|
+| `--diff CANDIDATE` | Second span JSONL file; `JSONL_PATH` is the baseline. |
+| `--markdown PATH` | Write the diff as Markdown to `PATH` (`-` for stdout). |
+| `--json PATH` | Write the `TraceDiff` as JSON to `PATH` (`-` for stdout). |
+
+With neither `--markdown` nor `--json`, the diff is printed as tables. The set names in the
+output are the file names without their extension. Exit code `2` means a file could not be
+read or parsed; the diff itself does not fail the command, since it describes a change
+rather than judging it.
 
 ## `celesta calibrate`
 
@@ -20,12 +44,14 @@ unreadable input file.
 ```bash
 celesta calibrate pairs.json --threshold 0.75
 celesta calibrate pairs.json --raters ratings.jsonl   # plus the human raters' agreement
+celesta calibrate pairs.json --bootstrap 1000         # plus 95% bootstrap intervals
 ```
 
 | Option | Effect |
 |---|---|
 | `--threshold T` | Pass threshold used to binarise both scores (default `0.75`). |
 | `--raters RATINGS` | JSON array or JSONL of `{"sample_id", "rater", "score"}` records (also read as `rater_id` / `human_score`) from several human raters. Prints their agreement (Krippendorff's alpha on pass/fail and on the scores, Fleiss' kappa when every sample has the same number of ratings, raw agreement) and warns when it is too weak for the labels to serve as a standard. |
+| `--bootstrap N` | Resample the pairs `N` times and print 95% bootstrap intervals for kappa, ECE and the error rates; warns when a trust metric's interval contains its threshold. |
 
 ## `celesta gate`
 
@@ -44,9 +70,29 @@ celesta gate examples/gate/celesta.yml \
 | `--json PATH` | Write the full `GateDecision` as JSON to `PATH` (`-` for stdout). |
 | `--calibration PAIRS` | JSON list of `CalibrationPair` objects; adds the `judge_calibration` check. |
 | `--release NAME` | Release name for the memo, overriding `release` in the config. |
+| `--explain` | Validate the config and print its effective keys and checks instead of running the gate. |
 
 With neither `--markdown` nor `--json`, the memo goes to stdout. A one-line verdict summary
 always goes to stderr, so `--json -` gives clean JSON to pipe into other tools.
+
+### Decision JSON
+
+`--json` writes the `GateDecision` model: the verdict, every check with its `passed`,
+`severity` and `detail`, the bootstrap interval, pass and veto rates, segments and the
+rollback triggers. Its JSON Schema is published at
+[`schemas/celesta-gate-decision.schema.json`](schemas/celesta-gate-decision.schema.json)
+(draft 2020-12) for dashboards, release bots and anything else that reads the file; the
+GitHub Action's `json-path` output points at the same document. The schema is generated
+from the model and a test fails if it drifts; after changing `GateDecision` or a model it
+holds, regenerate it with:
+
+```bash
+python -c "import json; from celesta import GateDecision; print(json.dumps(GateDecision.model_json_schema(), indent=2))" \
+  > docs/schemas/celesta-gate-decision.schema.json
+```
+
+Before 1.0 a release may add optional fields to the decision (see the
+[public API page](public-api.md)); readers should ignore keys they do not know.
 
 **Exit codes:** `0` for `SHIP`, `1` for `HOLD` or `ROLLBACK`, `2` for invalid input (a
 missing file, an unknown config key, a malformed record). A CI step can fail on anything
@@ -70,6 +116,30 @@ thresholds:           # any GateThresholds field
 ```
 
 `thresholds` takes the fields of `GateThresholds`; anything left out keeps its default.
+
+### Checking a config
+
+`celesta gate CONFIG --explain` validates the file without result files and prints every
+key with its effective value, whether it came from the file or is a default, and what it
+means, followed by each gate check with its severity and when it runs (always, only with
+`--calibration`, only when rows carry `latency_ms`, or off because a threshold is `null`).
+It exits `0` when the config is valid and `2` when it is not.
+
+```bash
+celesta gate celesta.yml --explain
+```
+
+An invalid config, with or without `--explain`, is reported one problem per line, naming
+the key by its path, what was expected and what was given. Unknown keys get the closest
+valid name, or a pointer to the right level when a threshold was written at the top:
+
+```text
+celesta gate: celesta.yml is not a valid gate config:
+  releese: unknown key (did you mean 'release'?)
+  thresholds.min_pass_rat: unknown key (did you mean 'min_pass_rate'?)
+  thresholds.max_regression: must be >= 0 (got -0.02)
+  min_power: unknown key (it belongs under 'thresholds')
+```
 
 ### Result files
 
