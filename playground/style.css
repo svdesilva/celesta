@@ -1,31 +1,45 @@
 /* celesta ship gate, built on sds.css. Ink, grey and one magenta.
    Colour carries meaning in one place only: ship is --good, hold is --warn, roll back is --bad. */
-/* Site hue: violet. Every SdS site shares sds.css; each one tints the paper, glass,
-   halo, accent and its field of light with a hue of its own, so the sites stand apart. */
+/* Site hue: violet. Every SdS site shares sds.css; each one floods its background
+   gradient, paper, glass, accent and field of light with a hue of its own (plus a
+   neighbouring hue for depth), so the sites stand apart at a glance. */
 :root {
-  --paper: #0d0b25;
-  --paper-2: #151331;
-  --rule: #2d2a4e;
-  --accent: #c4a8ff;
-  --accent-soft: rgba(196, 168, 255, 0.14);
-  --focus: rgba(196, 168, 255, 0.6);
-  --halo-1: rgba(196, 168, 255, 0.14);
-  --halo-2: rgba(196, 168, 255, 0.07);
-  --glass-bg: linear-gradient(180deg, rgba(223, 207, 255, 0.075), rgba(196, 168, 255, 0.03));
-  --glass-border: rgba(226, 212, 255, 0.12);
-  --field-base: 236,227,255;
+  --paper: #181533;
+  --paper-2: #221f40;
+  --rule: #3a355d;
+  --muted: #c5c4d9;
+  --accent: #d2bdff;
+  --accent-soft: rgba(210, 189, 255, 0.16);
+  --focus: rgba(210, 189, 255, 0.6);
+  --halo-1: rgba(196, 168, 255, 0.36);
+  --halo-2: rgba(168, 184, 255, 0.24);
+  --halo-3: rgba(196, 168, 255, 0.16);
+  --glass-bg: linear-gradient(180deg, rgba(220, 203, 255, 0.09), rgba(196, 168, 255, 0.04));
+  --glass-border: rgba(223, 207, 255, 0.16);
+  --field-base: 230,218,255;
   --field-rose: 196,168,255;
 }
 :root[data-theme="light"] {
-  --paper: #ede9ed;
-  --paper-2: #f7f5f6;
-  --accent: #6a3fcf;
-  --accent-soft: rgba(106, 63, 207, 0.1);
-  --focus: rgba(106, 63, 207, 0.5);
-  --halo-1: rgba(106, 63, 207, 0.1);
-  --halo-2: rgba(106, 63, 207, 0.05);
-  --field-base: 49,32,104;
+  --paper: #e5dfeb;
+  --paper-2: #f4f1f5;
+  --muted: #4f4b5b;
+  --accent: #5734aa;
+  --accent-soft: rgba(87, 52, 170, 0.12);
+  --focus: rgba(87, 52, 170, 0.5);
+  --halo-1: rgba(106, 63, 207, 0.24);
+  --halo-2: rgba(63, 92, 207, 0.16);
+  --halo-3: rgba(106, 63, 207, 0.1);
+  --field-base: 58,37,122;
   --field-rose: 106,63,207;
+}
+/* The light behind the glass fills the whole viewport, not just the top. */
+body::before {
+  inset: 0;
+  height: auto;
+  background:
+    radial-gradient(75% 60% at 88% -5%, var(--halo-1), transparent 72%),
+    radial-gradient(60% 55% at -5% 35%, var(--halo-2), transparent 70%),
+    radial-gradient(80% 60% at 60% 110%, var(--halo-3), transparent 72%);
 }
 
 :root { --ship: var(--good); --hold: var(--warn); --rollback: var(--bad); --scrim: rgba(0, 0, 0, 0.6); }
