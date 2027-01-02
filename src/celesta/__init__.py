@@ -20,11 +20,13 @@ from celesta.calibration import (
     CalibrationPair,
     CalibrationReport,
     JudgeCalibrator,
+    MetricInterval,
     ReliabilityBin,
     SliceCalibration,
 )
 from celesta.gates import (
     BootstrapResult,
+    EquivalenceResult,
     GateCheck,
     GateConfig,
     GateDecision,
@@ -38,6 +40,7 @@ from celesta.gates import (
     SPRTTest,
     Verdict,
     bootstrap_compare,
+    equivalence_test,
     pareto_frontier,
 )
 from celesta.langfuse import load_langfuse, load_langfuse_scores
@@ -82,6 +85,7 @@ __all__ = [
     "CriterionResult",
     "CriterionScorer",
     "DecisionAction",
+    "EquivalenceResult",
     "EvalResult",
     "EvalSample",
     "GateCheck",
@@ -94,6 +98,7 @@ __all__ = [
     "JudgeVerdict",
     "LLMJudgeScorer",
     "LoopFinding",
+    "MetricInterval",
     "MockJudgeBackend",
     "ModelCandidate",
     "OpenAIJudgeBackend",
@@ -120,6 +125,7 @@ __all__ = [
     "__version__",
     "bootstrap_compare",
     "cluster_traces",
+    "equivalence_test",
     "load_langfuse",
     "load_langfuse_scores",
     "load_otel_genai",

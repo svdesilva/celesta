@@ -75,4 +75,6 @@ Taken off hold after v0.3.0 (2026-12-24).
 
 ## v0.6.0: Post-launch
 
+- [x] 42 `feat/gate-equivalence-test`: TOST equivalence check (`equivalence_margin`) for quality-neutral changes, in the gate config and memo
+- [x] 43 `feat/calibration-bootstrap-ci`: bootstrap confidence intervals for kappa, ECE and the error rates in the calibration report, with an unsettled-verdict warning
 - [x] 44 `feat/langfuse-import-scores`: map Langfuse scores (human annotation + judge eval per trace) onto `CalibrationPair` with `load_langfuse_scores`

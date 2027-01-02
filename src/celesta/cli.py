@@ -73,7 +73,7 @@ def _cmd_policy(args: argparse.Namespace, console: Console) -> int:
 def _cmd_calibrate(args: argparse.Namespace, console: Console) -> int:
     raw = json.loads(Path(args.pairs_json).read_text(encoding="utf-8"))
     pairs = [CalibrationPair.model_validate(item) for item in raw]
-    calibrator = JudgeCalibrator(pass_threshold=args.threshold)
+    calibrator = JudgeCalibrator(pass_threshold=args.threshold, n_bootstrap=args.bootstrap)
     report = calibrator.evaluate(pairs)
 
     status = "[green]TRUSTWORTHY[/green]" if report.is_trustworthy else "[red]UNTRUSTWORTHY[/red]"
@@ -82,6 +82,16 @@ def _cmd_calibrate(args: argparse.Namespace, console: Console) -> int:
         f"kappa={report.cohens_kappa:.3f} | rho={report.spearman_rho:.3f} | "
         f"ECE={report.ece:.3f} | false_pass={report.false_pass_rate:.1%}"
     )
+    if report.intervals:
+        level = f"{1.0 - report.intervals[0].alpha:.0%}"
+        console.print(
+            f"  {level} bootstrap CI ({report.intervals[0].n_resamples} resamples): "
+            + " | ".join(
+                f"{iv.metric}=[{iv.ci_low:.3f}, {iv.ci_high:.3f}]" for iv in report.intervals
+            ),
+            markup=False,
+            highlight=False,
+        )
     for warning in report.warnings:
         console.print(f"  [yellow]warning:[/yellow] {warning}")
     return 0 if report.is_trustworthy else 1
@@ -296,6 +306,13 @@ def build_parser() -> argparse.ArgumentParser:
         "pairs_json", type=Path, help="Path to JSON list of CalibrationPair objects."
     )
     cal_p.add_argument("--threshold", type=float, default=0.75, help="Binary pass threshold.")
+    cal_p.add_argument(
+        "--bootstrap",
+        type=int,
+        default=0,
+        metavar="N",
+        help="Resamples for 95%% bootstrap CIs on kappa, ECE and the error rates (0 disables).",
+    )
 
     gate_p = sub.add_parser(
         "gate",
